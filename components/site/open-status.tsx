@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { statusFor, type OpenState } from "@/lib/hours";
+import type { Lang } from "@/lib/i18n";
 import type { OpeningHour } from "@/lib/types";
 
 /**
@@ -9,15 +10,15 @@ import type { OpeningHour } from "@/lib/types";
  * Lebanese time, so it's right whenever the page is opened, not just
  * when it was built. Renders nothing if the hours can't be read.
  */
-export function OpenStatus({ week, className = "" }: { week?: OpeningHour[]; className?: string }) {
+export function OpenStatus({ week, lang = "en", className = "" }: { week?: OpeningHour[]; lang?: Lang; className?: string }) {
   const [state, setState] = useState<OpenState | null>(null);
 
   useEffect(() => {
-    const update = () => setState(statusFor(week));
+    const update = () => setState(statusFor(week, lang));
     update();
     const timer = setInterval(update, 60_000);
     return () => clearInterval(timer);
-  }, [week]);
+  }, [week, lang]);
 
   if (!state) return null;
 

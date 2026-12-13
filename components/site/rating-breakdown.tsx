@@ -33,7 +33,7 @@ export function RatingBreakdown({
             <dd className={`h-1.5 overflow-hidden rounded-full ${trackClass}`}>
               <div className={`h-full rounded-full ${barClass}`} style={{ width: `${(count / total) * 100}%` }} />
             </dd>
-            <dd className={`text-right tabular-nums ${labelClass}`}>{count}</dd>
+            <dd className={`text-end tabular-nums ${labelClass}`}>{count}</dd>
           </div>
         );
       })}

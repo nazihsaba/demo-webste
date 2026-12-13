@@ -1,7 +1,9 @@
-# Website previews
+# Local business directory (English and Arabic)
 
-One personalised preview page per local business, sent to the owner over
-WhatsApp. Data comes from Supabase, filled by the n8n lead workflow.
+A directory of Lebanese businesses, built from the sheet
+"shop category / website templates (vRB)": ten categories, five page
+families, search and filters, and one page per business in the design
+for its category. Data comes from Supabase, filled by the n8n workflow.
 
 ## 1. Run it locally
 
@@ -9,99 +11,91 @@ WhatsApp. Data comes from Supabase, filled by the n8n lead workflow.
     cp .env.example .env.local     # then fill in your Supabase keys
     npm run dev
 
-No database to hand? See the site on built-in samples instead:
+No database to hand? Use the built-in samples (13 businesses, every category):
 
     USE_SAMPLE_DATA=1 npm run dev
 
-`/` lists every preview. Each business is at `/<slug>`.
+## 2. Supabase: run the SQL files once
 
-## 2. Before the pages are complete
+In Supabase -> SQL Editor, run in order (each is safe to run twice):
 
-Run `setup/01-supabase-migration.sql` in the Supabase SQL Editor, then
-apply `setup/02-n8n-group-photos-node.js` and
-`setup/03-n8n-template-expression.txt` in n8n. Without those, the hours
-table, the About text, the highlights and the rating bars stay empty and
-the pages simply hide those sections.
+1. `setup/01-supabase-migration.sql`: hours, highlights, review keywords.
+2. `setup/04-directory-migration.sql`: directory fields (price level,
+   verified, category facts, class schedule, links) and the `leads`
+   table for lead tracking.
+
+The site works before step 2, just without the new filters and facts.
+Every filter and section hides itself until some business has the data.
 
 ## 3. Deploy
 
-Push to GitHub, import the repo on vercel.com, and add the three
-variables from `.env.example` under Settings -> Environment Variables
-BEFORE the first build. Missing keys do not crash the build any more,
-but every page comes out empty.
+Push to GitHub; Vercel builds it. Settings -> Environment Variables
+needs the Supabase URL and key (see `.env.example`), ticked for both
+Production and Preview.
 
-Then put the live URL into the n8n **Settings** node as `baseUrl`, so
-the links written into the Google Sheet point at the right place.
+## The pages
 
-## How it is put together
+| Address | What it is |
+|---|---|
+| `/` | Home: search with location, the ten categories, top rated, cities |
+| `/lb/beauty-salons` | One category across Lebanon, with its own filters |
+| `/lb/beirut` | Everything in one city |
+| `/lb/beirut/beauty-salons` | One category in one city |
+| `/search?q=haircut` | Search across everything |
+| `/<business-slug>` | One business, in its category's design |
+| `/ar/...` | The same page in Arabic, right to left |
 
-    app/
-      layout.tsx              fonts, the site-wide noindex rule
-      page.tsx                internal list of previews, grouped by shop category
-      [slug]/page.tsx         one business: data -> template, plus link previews
-      [slug]/opengraph-image  the card WhatsApp shows before anyone taps
-      [slug]/icon.tsx         browser-tab icon with the business initial
-    components/
-      templates/index.ts      template id -> component, and theme colours
-      templates/restaurant    dark evening room, photo mosaic, printed menu
-      templates/coffee-shop   daylight, paper and teal, swipeable photo strip
-      templates/appointments  salons, barbers, clinics, fitness, pet care
-      templates/quote         garages, home maintenance, electronics repair
-      templates/events        wedding and event vendors
-      templates/education     tutors and courses
-      templates/general       anything that fits none of the above
-      site/                   photo, stars, rating bars, open-now, map, buttons,
-                              and the WhatsApp request form
-    lib/
-      categories.ts           the ten shop categories from the vRB sheet: which
-                              template, button words, and request form each gets
-      types.ts                the shape of one business
-      get-business.ts         the ONLY place that knows where data comes from
-      view.ts                 turns raw data into what templates display
-      hours.ts                reads Google's opening hours, works out open/closed
-      sample-data.ts          eight test businesses, one per template or more
-      fonts.ts                Latin and Arabic faces
+Old business links (`/<slug>`) keep working.
 
-### How a business gets its template
+## Where the sheet lives in the code
 
-The Google category decides. `lib/categories.ts` matches it against the
-ten shop categories from the vRB sheet ("Hair salon" -> salons and
-barbers -> the appointments template, "Auto repair shop" -> garages ->
-the quote template). No n8n or Supabase change is needed.
+| Sheet | Code |
+|---|---|
+| Category Templates (10 rows) | `CATEGORIES` in `lib/directory.ts`: name, filters, page facts, quick picks, reference site |
+| Reusable Directory Themes (5 families) | `FAMILIES` in `lib/directory.ts`; cards in `components/directory/listing-card.tsx`; category page sections in `components/pages/directory-pages.tsx` |
+| Business page designs | `components/templates/` (appointments, quote, restaurant + coffee-shop, events, education, and general for anything else) |
+| Category facts (brands, credentials, class schedule...) | Supabase `attributes` and `schedule` columns, listed in `ATTRS` in `lib/directory.ts`, shown by `components/site/facts.tsx` |
+| Button words and WhatsApp forms | `lib/categories.ts` |
+| Every word on the site, English and Arabic | `lib/i18n.ts` |
 
-A template saved in the Supabase `template` column wins, so you can force
-one business onto a design by hand. Only `general` (or an empty column)
-lets the category decide.
+### Developer checklist status
 
-To teach it a new category word, add it to the right `match` line in
-`lib/categories.ts`.
+| Priority | Item | Status |
+|---|---|---|
+| P0 | Dynamic category/location pages | Done: one engine, filters set per category |
+| P0 | Source attribution | Done: "Information from Google Maps", review date, link, on every business page |
+| P0 | Business identity matching | Done on display: same phone, or same name in the same area, shows once. SQL to find duplicates is in `04-directory-migration.sql` |
+| P0 | Bilingual support | Done: `/ar` mirrors every page, right to left |
+| P0 | SEO-friendly URLs | Done: `/lb/<city>/<category>`, sitemap, hreflang. Indexing stays off until `ALLOW_INDEXING=1` |
+| P1 | Lead tracking | Done: WhatsApp, call, form, directions and link taps go to the `leads` table |
+| P1 | Business claim workflow | Not yet (needs owner logins) |
+| P1 | Subscriptions | Not yet (needs payments) |
+| P1 | Review summaries | Only Google's own review keywords are shown; nothing is written or invented |
+| P2 | Merchant analytics | Not yet; the `leads` table is the data it will use |
 
-### Adding a template
+### How a business gets its category and design
 
-1. Copy `components/templates/general.tsx` to a new file.
-2. Add its id to `TemplateId` and `TEMPLATE_IDS` in `lib/types.ts`, and a
-   palette block in `app/globals.css`.
-3. Add one line to `components/templates/index.ts`, and a colour to the
-   `COLORS` lists in `app/[slug]/icon.tsx` and `opengraph-image.tsx`.
-4. Point a category at it in `lib/categories.ts`.
+The Google category decides (`lib/categories.ts`): "Hair salon" -> beauty
+salons -> the appointments design. A design saved in the Supabase
+`template` column is used only when the category matches nothing.
+To teach it a new word, add it to the right `match` line.
+
+### Adding facts for a business
+
+Fill the `attributes` column in Supabase with JSON, for example
+`{"brands": ["Toyota", "Kia"], "emergency": true}`. The keys for each
+category are listed in `setup/04-directory-migration.sql`. Filters for
+that fact appear on the category page as soon as one business has it.
 
 ## Things worth knowing
 
-- **Landlines get a call button, not WhatsApp.** Lebanese landlines
-  (numbers like +961 6 741 272) are not on WhatsApp, so a wa.me link to
-  one silently fails. Mobile prefixes (3, 70, 71, 76, 78, 79, 81) get the
-  WhatsApp button.
-- **Pages never look broken when data is missing.** Every section hides
-  itself, and a business with no description gets an honest one written
-  from its own category, area and rating.
-- **New businesses need no redeploy.** Pages for businesses added after
-  the build are rendered on first visit, then cached.
-- **Nothing is indexed by Google.** Every page carries a noindex tag and
-  a visible "this is a preview" banner. These are real businesses that
-  did not ask for a website.
-- **Photos** are resized by Vercel. The free plan has a monthly limit on
-  that; plenty for previews, worth knowing if usage grows.
-- **Request forms never touch a server.** The quote, date and class forms
-  just open WhatsApp with the answers typed in; the visitor presses send.
-- `public/samples/` is only for `USE_SAMPLE_DATA`. Delete it whenever you
-  like.
+- **Landlines get a call button, not WhatsApp.** Mobile prefixes (3, 70,
+  71, 76, 78, 79, 81) get WhatsApp; a wa.me link to a landline fails.
+- **Request forms never touch a server.** They open WhatsApp with the
+  answers typed in; the visitor presses send. Only the tap is counted.
+- **Leads are private.** Visitors can add a row; nobody can read them
+  with the public key. Read them in Supabase -> Table Editor -> leads.
+- **New businesses need no redeploy.** Pages are made on first visit,
+  then refreshed at most every 10 minutes.
+- **Photos** are resized by Vercel (free plan has a monthly limit).
+- `public/samples/` is only for `USE_SAMPLE_DATA`.

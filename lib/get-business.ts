@@ -70,6 +70,14 @@ export function toBusiness(row: Row): Business {
     highlights: arr<string>(row.highlights),
     reviewTags: arr(row.review_tags),
     reviewsDistribution: obj(row.reviews_distribution),
+    priceLevel: num(row.price_level),
+    verified: row.verified === true,
+    attributes: obj(row.attributes),
+    schedule: arr(row.schedule),
+    website: str(row.website),
+    menuUrl: str(row.menu_url),
+    bookingUrl: str(row.booking_url),
+    reviewsUpdatedAt: str(row.reviews_updated_at) ?? str(row.updated_at) ?? str(row.created_at),
   };
 }
 
@@ -101,9 +109,34 @@ function fromSample(b: Omit<Business, "kind">): Business {
 
 export type ListResult = { businesses: Business[]; problem?: string };
 
-/** For the internal index page. Only light columns, never the raw archive. */
-export async function getAllBusinesses(): Promise<ListResult> {
-  if (isSampleMode) return { businesses: sampleBusinesses.map(fromSample), problem: "Showing sample data (USE_SAMPLE_DATA is on)." };
+/**
+ * Checklist "Business identity matching": the same shop can arrive twice
+ * (two Apify runs, two spellings). Same phone number, or same name in the
+ * same area, counts as one business; the copy with more reviews is kept.
+ */
+export function dedupe(list: Business[]): Business[] {
+  const norm = (s?: string) => (s ?? "").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, "");
+  const kept = new Map<string, Business>();
+  const alias = new Map<string, string>();
+  for (const b of list) {
+    const phone = (b.phone ?? "").replace(/\D/g, "").slice(-8);
+    const keys = [phone.length >= 7 ? `p:${phone}` : "", `n:${norm(b.business)}|${norm(b.area)}`].filter(Boolean);
+    const existing = keys.map((k) => alias.get(k)).find(Boolean);
+    const id = existing ?? b.slug;
+    const prev = kept.get(id);
+    if (!prev || (b.reviews ?? 0) > (prev.reviews ?? 0)) kept.set(id, b);
+    for (const k of keys) alias.set(k, id);
+  }
+  return [...kept.values()];
+}
+
+// The light columns a listing needs. Never the raw Apify archive.
+const BASE = "slug, business, template, category, area, rating, reviews, image_url, phone, lat, lng, opening_hours, offerings, created_at";
+const DIRECTORY = `${BASE}, image_urls, price_level, verified, attributes, website`;
+
+/** Every business, for the directory pages. Cached per request. */
+export const getAllBusinesses = cache(async (): Promise<ListResult> => {
+  if (isSampleMode) return { businesses: dedupe(sampleBusinesses.map(fromSample)) };
 
   const db = getSupabase();
   if (!db)
@@ -112,21 +145,22 @@ export async function getAllBusinesses(): Promise<ListResult> {
       problem: "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (see .env.example).",
     };
 
-  const { data, error } = await db
-    .from("businesses")
-    .select("slug, business, template, category, area, rating, reviews, image_url, created_at")
-    .order("created_at", { ascending: false })
-    .limit(500);
+  const query = (cols: string) => db.from("businesses").select(cols).order("created_at", { ascending: false }).limit(1000);
 
+  // Before setup/04-directory-migration.sql runs, the new columns don't
+  // exist and asking for them fails. Fall back to the old ones so the
+  // site keeps working, just without the new filters.
+  let { data, error } = await query(DIRECTORY);
+  if (error) ({ data, error } = await query(BASE));
   if (error) return { businesses: [], problem: `Supabase error: ${error.message}` };
-  return { businesses: (data ?? []).map(toBusiness) };
-}
+  return { businesses: dedupe(((data ?? []) as unknown as Row[]).map(toBusiness)) };
+});
 
 export async function getAllSlugs(): Promise<string[]> {
   if (isSampleMode) return sampleBusinesses.map((b) => b.slug);
   const db = getSupabase();
   if (!db) return [];
-  const { data, error } = await db.from("businesses").select("slug").limit(500);
+  const { data, error } = await db.from("businesses").select("slug").limit(1000);
   if (error || !data) return [];
   return data.map((r) => String(r.slug));
 }

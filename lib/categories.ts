@@ -1,12 +1,16 @@
+import type { Lang, L } from "./i18n";
 import type { TemplateId } from "./types";
 
 /**
- * The shop categories from "shop category / website templates" (vRB).
+ * The kinds of shop, matched from the Google Maps category.
  *
- * Each kind of shop gets one of the template families and its own words:
- * a garage says "Request a quote", a salon says "Book an appointment".
- * The Google Maps category is matched against `match`, top to bottom, so
- * order matters: "pet salon" must hit pets before it hits beauty.
+ * Each kind gets one page design (template) and its own words: a garage
+ * says "Request a quote", a salon says "Book an appointment". The ten
+ * directory categories from the vRB sheet are built from these kinds in
+ * lib/directory.ts (restaurants and cafés are one category, two kinds).
+ *
+ * Matched top to bottom, so order matters: "pet salon" must hit pets
+ * before it hits beauty.
  */
 
 export type KindId =
@@ -26,182 +30,241 @@ export type KindId =
 /** One question in a WhatsApp request form. */
 export type FormField = {
   id: string;
-  label: string;
+  label: L;
   type: "text" | "textarea" | "select" | "date" | "number";
-  options?: string[];
-  placeholder?: string;
+  options?: L[];
+  placeholder?: L;
   required?: boolean;
 };
 
 export type Kind = {
   id: KindId;
-  /** Plural, for the internal list of previews. */
-  label: string;
   template: TemplateId;
   match?: RegExp;
-  cta: { whatsapp: string; call: string; message: string };
+  cta: { whatsapp: L; call: L; message: L };
   /** Heading over the services / menu list. */
-  services: string;
+  services: L;
   /** Heading over the "people keep mentioning" tags. */
-  mentions: string;
+  mentions: L;
   /** Optional request form, sent as one WhatsApp message. */
-  form?: { title: string; intro: string; fields: FormField[]; submit: string };
+  form?: { title: L; intro: L; fields: FormField[]; submit: L };
 };
 
 const when: FormField = {
   id: "when",
-  label: "How soon?",
+  label: { en: "How soon?", ar: "متى تحتاجها؟" },
   type: "select",
-  options: ["As soon as possible", "This week", "No rush"],
+  options: [
+    { en: "As soon as possible", ar: "بأسرع وقت" },
+    { en: "This week", ar: "هذا الأسبوع" },
+    { en: "No rush", ar: "لا عجلة" },
+  ],
+};
+
+const sendWhatsApp: L = { en: "Send on WhatsApp", ar: "أرسل على واتساب" };
+const quoteCta = {
+  whatsapp: { en: "Request a quote", ar: "اطلب عرض سعر" },
+  call: { en: "Call for a quote", ar: "اتصل لطلب عرض سعر" },
 };
 
 export const KINDS: Kind[] = [
   {
     id: "food",
-    label: "Restaurants",
     template: "restaurant",
     match: /restaurant|grill|pizza|sushi|burger|steak|seafood|diner|bistro|kitchen|mezze|shawarma|manakish|food/i,
-    cta: { whatsapp: "Book a table on WhatsApp", call: "Call to book a table", message: "Hi {name}, I'd like to book a table for " },
-    services: "Menu",
-    mentions: "What people mention",
+    cta: {
+      whatsapp: { en: "Reserve on WhatsApp", ar: "احجز طاولة على واتساب" },
+      call: { en: "Call to reserve", ar: "اتصل لحجز طاولة" },
+      message: { en: "Hi {name}, I'd like to book a table for ", ar: "مرحبا {name}، بدي احجز طاولة لـ " },
+    },
+    services: { en: "From the kitchen", ar: "من المطبخ" },
+    mentions: { en: "What guests talk about", ar: "ماذا يقول الضيوف" },
   },
   {
     id: "cafe",
-    label: "Cafés",
     template: "coffee-shop",
     match: /cafe|café|coffee|\btea\b|juice|dessert|ice cream|yogurt|roaster|pastry|bakery|açaí/i,
-    cta: { whatsapp: "Order on WhatsApp", call: "Call to order", message: "Hi {name}, I'd like to order " },
-    services: "On the menu",
-    mentions: "What people mention most",
+    cta: {
+      whatsapp: { en: "Order on WhatsApp", ar: "اطلب على واتساب" },
+      call: { en: "Call to order", ar: "اتصل للطلب" },
+      message: { en: "Hi {name}, I'd like to order ", ar: "مرحبا {name}، بدي اطلب " },
+    },
+    services: { en: "On the menu", ar: "على القائمة" },
+    mentions: { en: "What people mention most", ar: "أكثر ما يذكره الناس" },
   },
   {
     id: "pet",
-    label: "Pet services",
     template: "appointments",
     match: /\bpets?\b|veterinar|\bvet\b|\bdogs?\b|\bcats?\b|groomer|animal|kennel|aquarium/i,
-    cta: { whatsapp: "Book a visit on WhatsApp", call: "Call to book a visit", message: "Hi {name}, I'd like to book " },
-    services: "Care and prices",
-    mentions: "What pet owners mention",
+    cta: {
+      whatsapp: { en: "Book on WhatsApp", ar: "احجز على واتساب" },
+      call: { en: "Call to book", ar: "اتصل للحجز" },
+      message: { en: "Hi {name}, I'd like to book ", ar: "مرحبا {name}، بدي احجز " },
+    },
+    services: { en: "Services", ar: "الخدمات" },
+    mentions: { en: "What pet owners mention", ar: "ماذا يذكر أصحاب الحيوانات" },
   },
   {
     id: "clinic",
-    label: "Dentists and clinics",
     template: "appointments",
     match: /dentist|dental|clinic|doctor|physician|medical|orthodont|dermatolog|physiotherap|optician|optometr|pediatric|gyneco|cardiolog|laborator/i,
-    cta: { whatsapp: "Ask for an appointment", call: "Call for an appointment", message: "Hi {name}, I'd like an appointment for " },
-    services: "Treatments",
-    mentions: "What patients mention",
+    cta: {
+      whatsapp: { en: "Book an appointment", ar: "احجز موعدًا" },
+      call: { en: "Call to book", ar: "اتصل لحجز موعد" },
+      message: { en: "Hi {name}, I'd like to book an appointment for ", ar: "مرحبا {name}، بدي احجز موعد لـ " },
+    },
+    services: { en: "Treatments", ar: "العلاجات" },
+    mentions: { en: "What patients mention", ar: "ماذا يذكر المرضى" },
   },
   {
     id: "beauty",
-    label: "Salons and barbers",
     template: "appointments",
     match: /salon|barber|\bhair|nail|beauty|\bspa\b|lash|brow|make-?up|cosmetic|waxing|aesthetic/i,
-    cta: { whatsapp: "Book on WhatsApp", call: "Call to book", message: "Hi {name}, I'd like to book " },
-    services: "Services and prices",
-    mentions: "What clients mention",
+    cta: {
+      whatsapp: { en: "Book on WhatsApp", ar: "احجز على واتساب" },
+      call: { en: "Call to book", ar: "اتصل للحجز" },
+      message: { en: "Hi {name}, I'd like to book ", ar: "مرحبا {name}، بدي احجز " },
+    },
+    services: { en: "Services and prices", ar: "الخدمات والأسعار" },
+    mentions: { en: "What clients mention", ar: "ماذا يذكر الزبائن" },
   },
   {
     id: "fitness",
-    label: "Fitness and Pilates",
     template: "appointments",
     match: /gym|fitness|pilates|yoga|crossfit|boxing|martial|karate|taekwondo|dance studio|swim|personal trainer|sports club/i,
-    cta: { whatsapp: "Ask about a trial class", call: "Call about a trial class", message: "Hi {name}, I'd like to try " },
-    services: "Classes and memberships",
-    mentions: "What members mention",
+    cta: {
+      whatsapp: { en: "Ask about a trial class", ar: "اسأل عن حصة تجريبية" },
+      call: { en: "Call about a trial class", ar: "اتصل لحصة تجريبية" },
+      message: { en: "Hi {name}, I'd like to try ", ar: "مرحبا {name}، بدي جرّب " },
+    },
+    services: { en: "Classes and memberships", ar: "الحصص والاشتراكات" },
+    mentions: { en: "What members mention", ar: "ماذا يذكر المشتركون" },
   },
   {
     id: "auto",
-    label: "Garages and car services",
     template: "quote",
     match: /\bcar\b|\bcars\b|\bauto|garage|mechanic|\btyres?\b|\btires?\b|body shop|car wash|vehicle|motor|oil change|battery/i,
-    cta: { whatsapp: "Request a quote", call: "Call for a quote", message: "Hi {name}, I'd like a quote." },
-    services: "What we fix",
-    mentions: "What drivers mention",
+    cta: { ...quoteCta, message: { en: "Hi {name}, I'd like a quote.", ar: "مرحبا {name}، بدي عرض سعر." } },
+    services: { en: "What we fix", ar: "ماذا نصلّح" },
+    mentions: { en: "What drivers mention", ar: "ماذا يذكر السائقون" },
     form: {
-      title: "Get a quote",
-      intro: "Tell the garage what's wrong. It goes to them as a WhatsApp message.",
-      submit: "Send on WhatsApp",
+      title: { en: "Get a quote", ar: "اطلب عرض سعر" },
+      intro: { en: "Tell the garage what's wrong. It goes to them as a WhatsApp message.", ar: "قل للكاراج شو المشكلة. بتوصلهم كرسالة واتساب." },
+      submit: sendWhatsApp,
       fields: [
-        { id: "car", label: "Car make and model", type: "text", placeholder: "Kia Picanto 2019", required: true },
-        { id: "job", label: "What needs doing?", type: "textarea", placeholder: "Brakes squeak when I stop", required: true },
+        { id: "car", label: { en: "Car make and model", ar: "نوع السيارة وموديلها" }, type: "text", placeholder: { en: "Kia Picanto 2019", ar: "كيا بيكانتو 2019" }, required: true },
+        { id: "job", label: { en: "What needs doing?", ar: "شو بدك تصلّح؟" }, type: "textarea", placeholder: { en: "Brakes squeak when I stop", ar: "الفرامل بتصفّر لما وقّف" }, required: true },
         when,
       ],
     },
   },
   {
     id: "repair",
-    label: "Phone and electronics repair",
     template: "quote",
     match: /phone|mobile|computer|laptop|electronic|appliance|\btv\b|tablet|printer|repair/i,
-    cta: { whatsapp: "Request a quote", call: "Call for a quote", message: "Hi {name}, I'd like a repair quote." },
-    services: "Repairs",
-    mentions: "What customers mention",
+    cta: { ...quoteCta, message: { en: "Hi {name}, I'd like a repair quote.", ar: "مرحبا {name}، بدي عرض سعر للتصليح." } },
+    services: { en: "Repairs", ar: "التصليحات" },
+    mentions: { en: "What customers mention", ar: "ماذا يذكر الزبائن" },
     form: {
-      title: "Get a repair quote",
-      intro: "Say what broke. It goes to the shop as a WhatsApp message.",
-      submit: "Send on WhatsApp",
+      title: { en: "Get a repair quote", ar: "اطلب سعر التصليح" },
+      intro: { en: "Say what broke. It goes to the shop as a WhatsApp message.", ar: "قل شو انكسر. بتوصل للمحل كرسالة واتساب." },
+      submit: sendWhatsApp,
       fields: [
-        { id: "device", label: "Device and brand", type: "text", placeholder: "iPhone 13", required: true },
-        { id: "job", label: "What's wrong with it?", type: "textarea", placeholder: "Cracked screen, touch still works", required: true },
+        { id: "device", label: { en: "Device and brand", ar: "الجهاز والماركة" }, type: "text", placeholder: { en: "iPhone 13", ar: "آيفون 13" }, required: true },
+        { id: "job", label: { en: "What's wrong with it?", ar: "شو المشكلة؟" }, type: "textarea", placeholder: { en: "Cracked screen, touch still works", ar: "الشاشة مكسورة، اللمس بعدو شغّال" }, required: true },
         when,
       ],
     },
   },
   {
     id: "home",
-    label: "Home maintenance",
     template: "quote",
     match: /plumb|electrician|electrical|hvac|air condition|handyman|painter|painting|carpent|locksmith|cleaning|pest control|roof|contractor|renovat|aluminium|aluminum|glass|tiles|solar|generator|maintenance/i,
-    cta: { whatsapp: "Request a quote", call: "Call for a quote", message: "Hi {name}, I'd like a quote." },
-    services: "Services",
-    mentions: "What customers mention",
+    cta: { ...quoteCta, message: { en: "Hi {name}, I'd like a quote.", ar: "مرحبا {name}، بدي عرض سعر." } },
+    services: { en: "Services", ar: "الخدمات" },
+    mentions: { en: "What customers mention", ar: "ماذا يذكر الزبائن" },
     form: {
-      title: "Get a quote",
-      intro: "Describe the job. It goes to them as a WhatsApp message.",
-      submit: "Send on WhatsApp",
+      title: { en: "Get a quote", ar: "اطلب عرض سعر" },
+      intro: { en: "Describe the job. It goes to them as a WhatsApp message.", ar: "اوصف الشغلة. بتوصلهم كرسالة واتساب." },
+      submit: sendWhatsApp,
       fields: [
-        { id: "job", label: "What needs doing?", type: "textarea", placeholder: "Kitchen tap leaking under the sink", required: true },
-        { id: "where", label: "Your area", type: "text", placeholder: "Achrafieh" },
+        { id: "job", label: { en: "What needs doing?", ar: "شو الشغلة؟" }, type: "textarea", placeholder: { en: "Kitchen tap leaking under the sink", ar: "حنفية المطبخ عم تنقّط تحت المجلى" }, required: true },
+        { id: "where", label: { en: "Your area", ar: "منطقتك" }, type: "text", placeholder: { en: "Achrafieh", ar: "الأشرفية" } },
         when,
       ],
     },
   },
   {
     id: "events",
-    label: "Weddings and events",
     template: "events",
     match: /wedding|bridal|event|photograph|videograph|florist|flower|party|catering|\bdj\b|banquet|venue|planner/i,
-    cta: { whatsapp: "Check availability", call: "Call to check availability", message: "Hi {name}, I'd like to check your availability." },
-    services: "Packages",
-    mentions: "What couples mention",
+    cta: {
+      whatsapp: { en: "Request availability", ar: "اسأل عن التوفّر" },
+      call: { en: "Call to check availability", ar: "اتصل للتأكد من التوفّر" },
+      message: { en: "Hi {name}, I'd like to check your availability.", ar: "مرحبا {name}، بدي اعرف اذا في عندكن مواعيد متاحة." },
+    },
+    services: { en: "Packages", ar: "الباقات" },
+    mentions: { en: "What couples mention", ar: "ماذا يذكر العرسان" },
     form: {
-      title: "Check a date",
-      intro: "Ask if your date is free. It goes to them as a WhatsApp message.",
-      submit: "Ask on WhatsApp",
+      title: { en: "Check a date", ar: "اسأل عن تاريخ" },
+      intro: { en: "Ask if your date is free. It goes to them as a WhatsApp message.", ar: "اسأل اذا تاريخك متاح. بتوصلهم كرسالة واتساب." },
+      submit: { en: "Ask on WhatsApp", ar: "اسأل على واتساب" },
       fields: [
-        { id: "date", label: "Event date", type: "date", required: true },
-        { id: "type", label: "Type of event", type: "select", options: ["Wedding", "Engagement", "Birthday", "Corporate", "Other"] },
-        { id: "guests", label: "Number of guests", type: "number", placeholder: "150" },
+        { id: "date", label: { en: "Event date", ar: "تاريخ المناسبة" }, type: "date", required: true },
+        {
+          id: "type",
+          label: { en: "Type of event", ar: "نوع المناسبة" },
+          type: "select",
+          options: [
+            { en: "Wedding", ar: "عرس" },
+            { en: "Engagement", ar: "خطوبة" },
+            { en: "Birthday", ar: "عيد ميلاد" },
+            { en: "Corporate", ar: "مناسبة شركة" },
+            { en: "Other", ar: "غير ذلك" },
+          ],
+        },
+        { id: "guests", label: { en: "Number of guests", ar: "عدد الضيوف" }, type: "number", placeholder: { en: "150", ar: "150" } },
       ],
     },
   },
   {
     id: "education",
-    label: "Tutors and courses",
     template: "education",
     match: /school|tutor|academy|institute|course|lesson|language|training cent|learning|education|university|college|teacher/i,
-    cta: { whatsapp: "Ask about classes", call: "Call about classes", message: "Hi {name}, I'd like to ask about classes." },
-    services: "Subjects and courses",
-    mentions: "What students mention",
+    cta: {
+      whatsapp: { en: "Contact the tutor", ar: "تواصل مع الأستاذ" },
+      call: { en: "Call about classes", ar: "اتصل للاستفسار عن الصفوف" },
+      message: { en: "Hi {name}, I'd like to ask about classes.", ar: "مرحبا {name}، بدي اسأل عن الصفوف." },
+    },
+    services: { en: "Subjects and courses", ar: "المواد والدورات" },
+    mentions: { en: "What students mention", ar: "ماذا يذكر الطلاب" },
     form: {
-      title: "Ask about classes",
-      intro: "Say what you'd like to learn. It goes to them as a WhatsApp message.",
-      submit: "Ask on WhatsApp",
+      title: { en: "Ask about classes", ar: "اسأل عن الصفوف" },
+      intro: { en: "Say what you'd like to learn. It goes to them as a WhatsApp message.", ar: "قل شو بدك تتعلّم. بتوصلهم كرسالة واتساب." },
+      submit: { en: "Ask on WhatsApp", ar: "اسأل على واتساب" },
       fields: [
-        { id: "subject", label: "Subject", type: "text", placeholder: "Maths, French, piano", required: true },
-        { id: "level", label: "Who is it for?", type: "select", options: ["Child", "Teenager", "University student", "Adult"] },
-        { id: "format", label: "Where", type: "select", options: ["In person", "Online", "Either"] },
+        { id: "subject", label: { en: "Subject", ar: "المادة" }, type: "text", placeholder: { en: "Maths, French, piano", ar: "رياضيات، فرنسي، بيانو" }, required: true },
+        {
+          id: "level",
+          label: { en: "Who is it for?", ar: "لمين؟" },
+          type: "select",
+          options: [
+            { en: "Child", ar: "ولد" },
+            { en: "Teenager", ar: "مراهق" },
+            { en: "University student", ar: "طالب جامعة" },
+            { en: "Adult", ar: "شخص بالغ" },
+          ],
+        },
+        {
+          id: "format",
+          label: { en: "Where", ar: "وين" },
+          type: "select",
+          options: [
+            { en: "In person", ar: "حضوري" },
+            { en: "Online", ar: "أونلاين" },
+            { en: "Either", ar: "الاثنين" },
+          ],
+        },
       ],
     },
   },
@@ -209,11 +272,14 @@ export const KINDS: Kind[] = [
 
 export const OTHER: Kind = {
   id: "other",
-  label: "Everything else",
   template: "general",
-  cta: { whatsapp: "Message us on WhatsApp", call: "Call us", message: "Hi {name}, I'd like to ask about " },
-  services: "Services",
-  mentions: "What clients mention",
+  cta: {
+    whatsapp: { en: "Message on WhatsApp", ar: "راسلنا على واتساب" },
+    call: { en: "Call", ar: "اتصل" },
+    message: { en: "Hi {name}, I'd like to ask about ", ar: "مرحبا {name}، بدي اسأل عن " },
+  },
+  services: { en: "Services", ar: "الخدمات" },
+  mentions: { en: "What clients mention", ar: "ماذا يذكر الزبائن" },
 };
 
 const BY_ID = new Map<KindId, Kind>([...KINDS, OTHER].map((k) => [k.id, k]));
@@ -228,5 +294,42 @@ export function kindById(id?: KindId): Kind {
   return (id && BY_ID.get(id)) || OTHER;
 }
 
-/** For the internal list: every kind, in the spreadsheet's order. */
-export const ALL_KINDS: Kind[] = [...KINDS, OTHER];
+/* ------------------------------------------------------------------ */
+/* The same kind, with every word already in one language.             */
+/* ------------------------------------------------------------------ */
+
+export type LocalField = Omit<FormField, "label" | "options" | "placeholder"> & {
+  label: string;
+  options?: string[];
+  placeholder?: string;
+};
+
+export type LocalKind = {
+  id: KindId;
+  template: TemplateId;
+  cta: { whatsapp: string; call: string; message: string };
+  services: string;
+  mentions: string;
+  form?: { title: string; intro: string; fields: LocalField[]; submit: string };
+};
+
+export function localizeKind(k: Kind, lang: Lang): LocalKind {
+  return {
+    id: k.id,
+    template: k.template,
+    cta: { whatsapp: k.cta.whatsapp[lang], call: k.cta.call[lang], message: k.cta.message[lang] },
+    services: k.services[lang],
+    mentions: k.mentions[lang],
+    form: k.form && {
+      title: k.form.title[lang],
+      intro: k.form.intro[lang],
+      submit: k.form.submit[lang],
+      fields: k.form.fields.map((f) => ({
+        ...f,
+        label: f.label[lang],
+        placeholder: f.placeholder?.[lang],
+        options: f.options?.map((o) => o[lang]),
+      })),
+    },
+  };
+}

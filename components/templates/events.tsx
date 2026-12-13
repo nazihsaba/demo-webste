@@ -1,13 +1,17 @@
 import { MapEmbed } from "@/components/site/map-embed";
 import { Mosaic } from "@/components/site/mosaic";
 import { Photo } from "@/components/site/photo";
-import { PreviewBanner } from "@/components/site/preview-banner";
+import { Facts } from "@/components/site/facts";
+import { LeadTracker } from "@/components/site/lead-tracker";
+import { SiteHeader } from "@/components/site/site-header";
+import { SourceNote } from "@/components/site/source-note";
 import { RatingBreakdown } from "@/components/site/rating-breakdown";
 import { Stars } from "@/components/site/stars";
 import { StickyCta } from "@/components/site/sticky-cta";
 import { WhatsAppForm } from "@/components/site/whatsapp-form";
-import { kindById } from "@/lib/categories";
-import { buildView } from "@/lib/view";
+import { kindById, localizeKind } from "@/lib/categories";
+import type { Lang } from "@/lib/i18n";
+import { buildView, crumbsFor } from "@/lib/view";
 import type { Business } from "@/lib/types";
 
 /**
@@ -17,9 +21,10 @@ import type { Business } from "@/lib/types";
  * portfolio comes straight after, and the page ends on one question that
  * matters most to a couple: is our date free?
  */
-export function EventsTemplate({ b }: { b: Business }) {
-  const v = buildView(b);
-  const k = v.kind.form ? v.kind : kindById("events");
+export function EventsTemplate({ b, lang = "en" }: { b: Business; lang?: Lang }) {
+  const v = buildView(b, lang);
+  const d = v.t;
+  const k = v.kind.form ? v.kind : localizeKind(kindById("events"), lang);
   const form = k.form!;
   const greeting = k.cta.message.replace("{name}", v.name.primary);
   // Landlines can't take WhatsApp, so they get a call button instead of the form.
@@ -37,10 +42,11 @@ export function EventsTemplate({ b }: { b: Business }) {
 
   return (
     <div className="t-events font-body min-h-screen bg-[var(--bg)] text-[var(--ink)] antialiased">
-      <PreviewBanner business={b.business} className="border-b border-[var(--line)] text-[var(--muted)]" />
+      <SiteHeader lang={lang} path={`/${b.slug}`} crumbs={crumbsFor(v)} className="border-b border-[var(--line)] text-[var(--muted)]" />
+      <LeadTracker slug={b.slug} lang={lang} />
 
       {/* Hero: photo, then the invitation card over it */}
-      <header>
+      <header id="main">
         {v.hero ? <Photo src={v.hero} grade="events" priority sizes="100vw" className="h-[52svh] sm:h-[68svh]" /> : null}
         <div className={`mx-auto max-w-3xl px-4 sm:px-6 ${v.hero ? "-mt-28 sm:-mt-40" : "pt-14 sm:pt-20"}`}>
           <div className="invite-frame reveal relative bg-[var(--bg-2)] px-8 py-14 text-center sm:px-16 sm:py-20">
@@ -48,7 +54,7 @@ export function EventsTemplate({ b }: { b: Business }) {
             <h1 className="font-display mt-4 text-[clamp(3rem,8.5vw,5.75rem)] leading-[0.95] font-medium text-balance">
               {v.name.primary}
               {v.name.secondary ? (
-                <span dir="rtl" lang="ar" className="mt-3 block text-[0.42em] leading-tight font-normal text-[var(--muted)]">
+                <span dir="auto" className="mt-3 block text-[0.42em] leading-tight font-normal text-[var(--muted)]">
                   {v.name.secondary}
                 </span>
               ) : null}
@@ -56,14 +62,14 @@ export function EventsTemplate({ b }: { b: Business }) {
             {v.headline ? <p className="font-display mx-auto mt-5 max-w-md text-2xl leading-snug text-[var(--muted)] italic text-balance">{v.headline}</p> : null}
             {v.rating !== undefined ? (
               <p className="mt-6 inline-flex items-center gap-2 text-sm text-[var(--muted)]">
-                <Stars rating={v.rating} className="text-[var(--accent)]" />
+                <Stars rating={v.rating} label={d.outOf5(v.rating.toFixed(1))} className="text-[var(--accent)]" />
                 {v.rating.toFixed(1)}
-                {v.reviews ? ` from ${v.reviews} reviews` : ""}
+                {v.reviews ? ` ${d.fromReviews(v.reviews)}` : ""}
               </p>
             ) : null}
             {heroCta ? (
               <div className="mt-9">
-                <a href={heroCta.href} target={heroCta.kind === "whatsapp" ? "_blank" : undefined} rel="noopener noreferrer" className={primary}>
+                <a href={heroCta.href} data-lead={heroCta.href.startsWith("#") ? undefined : heroCta.kind} target={heroCta.kind === "whatsapp" ? "_blank" : undefined} rel="noopener noreferrer" className={primary}>
                   {heroCta.label}
                 </a>
               </div>
@@ -76,7 +82,7 @@ export function EventsTemplate({ b }: { b: Business }) {
       {v.gallery.length ? (
         <section className="mx-auto max-w-6xl px-4 pt-20 sm:px-6 sm:pt-28" aria-labelledby="portfolio">
           <h2 id="portfolio" className="font-display mb-8 text-center text-4xl font-medium">
-            Portfolio
+            {d.portfolio}
           </h2>
           <Mosaic photos={v.gallery} grade="events" />
         </section>
@@ -95,6 +101,20 @@ export function EventsTemplate({ b }: { b: Business }) {
           </ul>
         ) : null}
       </section>
+
+      {/* Details for this category (vRB sheet, "Individual business page") */}
+      <Facts
+        v={v}
+        classes={{
+          section: "mx-auto max-w-5xl px-6 pb-20 sm:pb-28",
+          heading: "font-display text-center text-4xl font-medium",
+          card: "invite-frame bg-[var(--bg-2)] p-8",
+          label: "text-[var(--muted)]",
+          chip: "rounded-full border border-[var(--line)] px-3.5 py-1 text-sm",
+          link: "border-b border-[var(--accent)] pb-0.5 text-[var(--accent)]",
+          accent: "bg-[var(--accent)] text-[var(--accent-ink)]",
+        }}
+      />
 
       {/* Packages */}
       {v.offerings.length ? (
@@ -124,7 +144,7 @@ export function EventsTemplate({ b }: { b: Business }) {
                 {form.intro}
               </p>
             </div>
-            <WhatsAppForm phone={v.phone!} greeting={greeting} fields={form.fields} submit={form.submit} callLabel={k.cta.call} classes={field} />
+            <WhatsAppForm phone={v.phone!} greeting={greeting} fields={form.fields} submit={form.submit} callLabel={k.cta.call} chooseOne={d.chooseOne} classes={field} />
           </div>
         </section>
       ) : null}
@@ -133,10 +153,10 @@ export function EventsTemplate({ b }: { b: Business }) {
       {v.rating !== undefined && (v.distribution || v.mentions.length) ? (
         <section className="mx-auto max-w-4xl px-6 py-20 text-center sm:py-28">
           <p className="font-display text-8xl leading-none font-medium">{v.rating.toFixed(1)}</p>
-          <Stars rating={v.rating} className="mt-3 text-lg text-[var(--accent)]" />
-          {v.reviews ? <p className="mt-2 text-[var(--muted)]">{v.reviews} reviews on Google</p> : null}
+          <Stars rating={v.rating} label={d.outOf5(v.rating.toFixed(1))} className="mt-3 text-lg text-[var(--accent)]" />
+          {v.reviews ? <p className="mt-2 text-[var(--muted)]">{d.reviewsOnGoogle(v.reviews)}</p> : null}
           {v.distribution ? (
-            <div className="mx-auto mt-8 max-w-xs text-left">
+            <div className="mx-auto mt-8 max-w-xs text-start">
               <RatingBreakdown distribution={v.distribution} barClass="bg-[var(--accent)]" trackClass="bg-[var(--ink)]/[0.08]" labelClass="text-[var(--muted)]" />
             </div>
           ) : null}
@@ -147,7 +167,7 @@ export function EventsTemplate({ b }: { b: Business }) {
                 {v.mentions.map((m) => (
                   <li key={m.title} className="rounded-full bg-[var(--bg-2)] px-4 py-2 text-sm">
                     <span className="capitalize">{m.title}</span>
-                    <span className="ml-2 text-[var(--muted)] tabular-nums">{m.count}</span>
+                    <span className="ms-2 text-[var(--muted)] tabular-nums">{m.count}</span>
                   </li>
                 ))}
               </ul>
@@ -160,10 +180,10 @@ export function EventsTemplate({ b }: { b: Business }) {
       <section className="border-t border-[var(--line)] px-6 py-20">
         <div className="mx-auto grid max-w-5xl gap-12 md:grid-cols-2 md:items-start">
           <div>
-            <h2 className="font-display text-4xl font-medium">Where to find us</h2>
+            <h2 className="font-display text-4xl font-medium">{d.whereToFindUs}</h2>
             {v.address ? <p className="mt-5 leading-relaxed text-[var(--muted)]">{v.address}</p> : null}
             {v.phone ? (
-              <a href={`tel:+${v.phone.full}`} className="mt-2 block font-medium hover:text-[var(--accent)]">
+              <a href={`tel:+${v.phone.full}`} data-lead="call" className="mt-2 block font-medium hover:text-[var(--accent)]">
                 {v.phone.display}
               </a>
             ) : null}
@@ -178,18 +198,17 @@ export function EventsTemplate({ b }: { b: Business }) {
               </dl>
             ) : null}
             {v.directions ? (
-              <a href={v.directions} target="_blank" rel="noopener noreferrer" className="mt-8 inline-block border-b border-[var(--accent)] pb-0.5 text-[var(--accent)]">
-                Get directions
+              <a href={v.directions} data-lead="directions" target="_blank" rel="noopener noreferrer" className="mt-8 inline-block border-b border-[var(--accent)] pb-0.5 text-[var(--accent)]">
+                {d.getDirections}
               </a>
             ) : null}
           </div>
-          {v.coords ? <MapEmbed lat={v.coords.lat} lng={v.coords.lng} title={b.business} look="warm" className="aspect-[4/3]" /> : null}
+          {v.coords ? <MapEmbed lat={v.coords.lat} lng={v.coords.lng} title={d.mapOf(b.business)} look="warm" className="aspect-[4/3]" /> : null}
         </div>
       </section>
 
-      <footer className="px-6 py-10 text-center text-xs text-[var(--muted)]">
-        {v.name.primary}
-        {b.area ? `, ${b.area}` : ""}
+      <footer className="border-t border-[var(--line)] text-[var(--muted)]">
+        <SourceNote lang={lang} mapsUrl={v.mapsUrl} updated={v.reviewsUpdated} hasMentions={v.mentions.length > 0} />
       </footer>
 
       <StickyCta cta={heroCta} barClass="border-t border-[var(--line)] bg-[var(--bg)]/95 backdrop-blur" buttonClass="bg-[var(--accent)] text-[var(--accent-ink)]" />

@@ -1,13 +1,17 @@
 import { MapEmbed } from "@/components/site/map-embed";
 import { OpenStatus } from "@/components/site/open-status";
 import { Photo } from "@/components/site/photo";
-import { PreviewBanner } from "@/components/site/preview-banner";
+import { Facts } from "@/components/site/facts";
+import { LeadTracker } from "@/components/site/lead-tracker";
+import { SiteHeader } from "@/components/site/site-header";
+import { SourceNote } from "@/components/site/source-note";
 import { RatingBreakdown } from "@/components/site/rating-breakdown";
 import { Stars } from "@/components/site/stars";
 import { StickyCta } from "@/components/site/sticky-cta";
 import { WhatsAppForm } from "@/components/site/whatsapp-form";
-import { kindById } from "@/lib/categories";
-import { buildView, gridPhotos } from "@/lib/view";
+import { kindById, localizeKind } from "@/lib/categories";
+import type { Lang } from "@/lib/i18n";
+import { buildView, crumbsFor, gridPhotos } from "@/lib/view";
 import type { Business } from "@/lib/types";
 
 /**
@@ -17,9 +21,10 @@ import type { Business } from "@/lib/types";
  * cards, and a short "who is it for / online or in person" question that
  * parents can answer in ten seconds.
  */
-export function EducationTemplate({ b }: { b: Business }) {
-  const v = buildView(b);
-  const k = v.kind.form ? v.kind : kindById("education");
+export function EducationTemplate({ b, lang = "en" }: { b: Business; lang?: Lang }) {
+  const v = buildView(b, lang);
+  const d = v.t;
+  const k = v.kind.form ? v.kind : localizeKind(kindById("education"), lang);
   const form = k.form!;
   const greeting = k.cta.message.replace("{name}", v.name.primary);
   // Landlines can't take WhatsApp, so they get a call button instead of the form.
@@ -37,17 +42,18 @@ export function EducationTemplate({ b }: { b: Business }) {
 
   return (
     <div className="t-edu font-body min-h-screen bg-[var(--bg)] text-[var(--ink)] antialiased">
-      <PreviewBanner business={b.business} className="border-b border-[var(--line)] bg-[var(--bg-2)] text-[var(--muted)]" />
+      <SiteHeader lang={lang} path={`/${b.slug}`} crumbs={crumbsFor(v)} className="border-b border-[var(--line)] bg-[var(--bg-2)] text-[var(--muted)]" />
+      <LeadTracker slug={b.slug} lang={lang} />
 
       {/* Hero on squared paper */}
-      <header className="grid-paper border-b border-[var(--line)]">
+      <header id="main" className="grid-paper border-b border-[var(--line)]">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-14 sm:py-20 md:grid-cols-[1.15fr_0.85fr]">
           <div className="reveal">
             {v.kicker ? <p className="font-bold text-[var(--accent)]">{v.kicker}</p> : null}
             <h1 className="font-display mt-3 text-[clamp(2.6rem,7vw,4.75rem)] leading-[1.02] font-semibold tracking-[-0.02em] text-balance">
               {v.name.primary}
               {v.name.secondary ? (
-                <span dir="rtl" lang="ar" className="mt-3 block text-[0.45em] leading-tight font-normal text-[var(--muted)]">
+                <span dir="auto" className="mt-3 block text-[0.45em] leading-tight font-normal text-[var(--muted)]">
                   {v.name.secondary}
                 </span>
               ) : null}
@@ -57,23 +63,23 @@ export function EducationTemplate({ b }: { b: Business }) {
             <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-[var(--muted)]">
               {v.rating !== undefined ? (
                 <span className="inline-flex items-center gap-2">
-                  <Stars rating={v.rating} className="text-[#e4a21b]" />
+                  <Stars rating={v.rating} label={d.outOf5(v.rating.toFixed(1))} className="text-[#e4a21b]" />
                   <span className="font-bold text-[var(--ink)]">{v.rating.toFixed(1)}</span>
-                  {v.reviews ? <span>from {v.reviews} reviews</span> : null}
+                  {v.reviews ? <span>{d.fromReviews(v.reviews)}</span> : null}
                 </span>
               ) : null}
-              <OpenStatus week={v.week} />
+              <OpenStatus week={v.week} lang={lang} />
             </div>
 
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
               {heroCta ? (
-                <a href={heroCta.href} target={heroCta.kind === "whatsapp" ? "_blank" : undefined} rel="noopener noreferrer" className={primary}>
+                <a href={heroCta.href} data-lead={heroCta.href.startsWith("#") ? undefined : heroCta.kind} target={heroCta.kind === "whatsapp" ? "_blank" : undefined} rel="noopener noreferrer" className={primary}>
                   {heroCta.label}
                 </a>
               ) : null}
               {v.directions ? (
-                <a href={v.directions} target="_blank" rel="noopener noreferrer" className="font-bold text-[var(--accent)] underline decoration-2 underline-offset-4">
-                  Get directions
+                <a href={v.directions} data-lead="directions" target="_blank" rel="noopener noreferrer" className="font-bold text-[var(--accent)] underline decoration-2 underline-offset-4">
+                  {d.getDirections}
                 </a>
               ) : null}
             </div>
@@ -105,6 +111,20 @@ export function EducationTemplate({ b }: { b: Business }) {
         </section>
       ) : null}
 
+      {/* Details for this category (vRB sheet, "Individual business page") */}
+      <Facts
+        v={v}
+        classes={{
+          section: "mx-auto max-w-6xl px-6 pt-20 sm:pt-24",
+          heading: "font-display text-3xl font-semibold tracking-tight sm:text-4xl",
+          card: "rounded-xl border-t-4 border-[var(--accent)] bg-[var(--bg-2)] p-6 shadow-[0_1px_0_var(--line)]",
+          label: "text-[var(--muted)]",
+          chip: "rounded-lg bg-[var(--bg)] px-3 py-1.5 text-sm font-bold",
+          link: "rounded-xl border-2 border-[var(--accent)] px-5 py-2.5 font-bold text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]",
+          accent: "bg-[var(--accent)] text-[var(--accent-ink)]",
+        }}
+      />
+
       {/* About */}
       <section className="mx-auto grid max-w-6xl gap-12 px-6 py-20 sm:py-24 md:grid-cols-[1.4fr_1fr]">
         <p className="text-[clamp(1.2rem,2.2vw,1.45rem)] leading-[1.65]">{v.about}</p>
@@ -135,7 +155,7 @@ export function EducationTemplate({ b }: { b: Business }) {
               </p>
             </div>
             <div className="rounded-2xl bg-[var(--bg-2)] p-6 shadow-[0_20px_50px_-30px_rgb(25_33_46/0.5)] sm:p-8">
-              <WhatsAppForm phone={v.phone!} greeting={greeting} fields={form.fields} submit={form.submit} callLabel={k.cta.call} classes={field} />
+              <WhatsAppForm phone={v.phone!} greeting={greeting} fields={form.fields} submit={form.submit} callLabel={k.cta.call} chooseOne={d.chooseOne} classes={field} />
             </div>
           </div>
         </section>
@@ -143,7 +163,7 @@ export function EducationTemplate({ b }: { b: Business }) {
 
       {/* Photos */}
       {v.gallery.length ? (
-        <section className="mx-auto max-w-6xl px-6 pt-20 sm:pt-24" aria-label="Photos">
+        <section className="mx-auto max-w-6xl px-6 pt-20 sm:pt-24" aria-label={d.photos}>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
             {gridPhotos(v.gallery).map(({ src, wide }) => (
               <Photo
@@ -163,10 +183,10 @@ export function EducationTemplate({ b }: { b: Business }) {
         <section className="mx-auto grid max-w-6xl gap-12 px-6 pt-20 sm:pt-24 md:grid-cols-2">
           <div>
             <h2 className="font-display text-3xl font-semibold tracking-tight">
-              {v.rating.toFixed(1)} out of 5
+              {d.outOf5(v.rating.toFixed(1))}
             </h2>
-            <Stars rating={v.rating} className="mt-2 text-lg text-[#e4a21b]" />
-            {v.reviews ? <p className="mt-2 text-[var(--muted)]">from {v.reviews} reviews on Google</p> : null}
+            <Stars rating={v.rating} label={d.outOf5(v.rating.toFixed(1))} className="mt-2 text-lg text-[#e4a21b]" />
+            {v.reviews ? <p className="mt-2 text-[var(--muted)]">from {d.reviewsOnGoogle(v.reviews)}</p> : null}
             {v.distribution ? (
               <div className="mt-6 max-w-sm">
                 <RatingBreakdown distribution={v.distribution} barClass="bg-[var(--accent)]" trackClass="bg-[var(--ink)]/[0.08]" labelClass="text-[var(--muted)]" />
@@ -180,7 +200,7 @@ export function EducationTemplate({ b }: { b: Business }) {
                 {v.mentions.map((m) => (
                   <li key={m.title} className="rounded-lg border-2 border-[var(--line)] bg-[var(--bg-2)] px-3.5 py-1.5">
                     <span className="capitalize">{m.title}</span>
-                    <span className="ml-2 text-[var(--muted)] tabular-nums">{m.count}</span>
+                    <span className="ms-2 text-[var(--muted)] tabular-nums">{m.count}</span>
                   </li>
                 ))}
               </ul>
@@ -193,7 +213,7 @@ export function EducationTemplate({ b }: { b: Business }) {
       <section className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
         <div className="grid gap-10 md:grid-cols-[1fr_1.3fr]">
           <div>
-            <h2 className="font-display text-3xl font-semibold tracking-tight">Opening hours</h2>
+            <h2 className="font-display text-3xl font-semibold tracking-tight">{d.openingHours}</h2>
             {v.hoursRows.length ? (
               <dl className="mt-6 space-y-2.5">
                 {v.hoursRows.map((h) => (
@@ -204,24 +224,23 @@ export function EducationTemplate({ b }: { b: Business }) {
                 ))}
               </dl>
             ) : (
-              <p className="mt-6 text-[var(--muted)]">Call ahead to check class times.</p>
+              <p className="mt-6 text-[var(--muted)]">{d.callAheadClasses}</p>
             )}
             <div className="mt-8 space-y-1.5 border-t-2 border-[var(--line)] pt-6">
               {v.address ? <p className="text-[var(--muted)]">{v.address}</p> : null}
               {v.phone ? (
-                <a href={`tel:+${v.phone.full}`} className="block font-bold text-[var(--accent)]">
+                <a href={`tel:+${v.phone.full}`} data-lead="call" className="block font-bold text-[var(--accent)]">
                   {v.phone.display}
                 </a>
               ) : null}
             </div>
           </div>
-          {v.coords ? <MapEmbed lat={v.coords.lat} lng={v.coords.lng} title={b.business} look="plain" className="min-h-[20rem] rounded-2xl" /> : null}
+          {v.coords ? <MapEmbed lat={v.coords.lat} lng={v.coords.lng} title={d.mapOf(b.business)} look="plain" className="min-h-[20rem] rounded-2xl" /> : null}
         </div>
       </section>
 
-      <footer className="border-t border-[var(--line)] px-6 py-10 text-center text-xs text-[var(--muted)]">
-        {v.name.primary}
-        {b.area ? `, ${b.area}` : ""}
+      <footer className="border-t border-[var(--line)] text-[var(--muted)]">
+        <SourceNote lang={lang} mapsUrl={v.mapsUrl} updated={v.reviewsUpdated} hasMentions={v.mentions.length > 0} />
       </footer>
 
       <StickyCta cta={heroCta} barClass="border-t border-[var(--line)] bg-[var(--bg)]/95 backdrop-blur" buttonClass="bg-[var(--accent)] text-[var(--accent-ink)]" />

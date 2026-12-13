@@ -1,11 +1,15 @@
 import { MapEmbed } from "@/components/site/map-embed";
 import { OpenStatus } from "@/components/site/open-status";
 import { Photo } from "@/components/site/photo";
-import { PreviewBanner } from "@/components/site/preview-banner";
+import { Facts } from "@/components/site/facts";
+import { LeadTracker } from "@/components/site/lead-tracker";
+import { SiteHeader } from "@/components/site/site-header";
+import { SourceNote } from "@/components/site/source-note";
 import { RatingBreakdown } from "@/components/site/rating-breakdown";
 import { Stars } from "@/components/site/stars";
 import { StickyCta } from "@/components/site/sticky-cta";
-import { buildView } from "@/lib/view";
+import type { Lang } from "@/lib/i18n";
+import { buildView, crumbsFor } from "@/lib/view";
 import type { Business } from "@/lib/types";
 
 /**
@@ -13,8 +17,9 @@ import type { Business } from "@/lib/types";
  * Clean, bright and practical: a photo band, a contact card that sits over
  * it, and every useful fact one tap away.
  */
-export function GeneralTemplate({ b }: { b: Business }) {
-  const v = buildView(b);
+export function GeneralTemplate({ b, lang = "en" }: { b: Business; lang?: Lang }) {
+  const v = buildView(b, lang);
+  const d = v.t;
 
   const primary =
     "rounded-full bg-[var(--accent)] px-6 py-3 text-center font-medium text-[var(--accent-ink)] transition-colors hover:bg-[#1c3993] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]";
@@ -23,7 +28,8 @@ export function GeneralTemplate({ b }: { b: Business }) {
 
   return (
     <div className="t-general font-body min-h-screen bg-[var(--bg)] text-[var(--ink)] antialiased">
-      <PreviewBanner business={b.business} className="border-b border-[var(--line)] text-[var(--muted)]" />
+      <SiteHeader lang={lang} path={`/${b.slug}`} crumbs={crumbsFor(v)} className="border-b border-[var(--line)] text-[var(--muted)]" />
+      <LeadTracker slug={b.slug} lang={lang} />
 
       {/* Photo band */}
       {v.hero ? (
@@ -33,7 +39,7 @@ export function GeneralTemplate({ b }: { b: Business }) {
       )}
 
       {/* Contact card over the photo */}
-      <header className="relative mx-auto -mt-20 max-w-5xl px-4 sm:-mt-28 sm:px-6">
+      <header id="main" className="relative mx-auto -mt-20 max-w-5xl px-4 sm:-mt-28 sm:px-6">
         <div className="reveal rounded-3xl bg-[var(--bg-2)] p-7 shadow-[0_24px_60px_-24px_rgb(20_22_27/0.35)] sm:p-12">
           <div className="grid gap-8 md:grid-cols-[1fr_auto] md:items-end">
             <div>
@@ -41,30 +47,30 @@ export function GeneralTemplate({ b }: { b: Business }) {
               <h1 className="font-display mt-2 text-[clamp(2.5rem,6vw,4.25rem)] leading-[1] font-bold tracking-tight text-balance">
                 {v.name.primary}
                 {v.name.secondary ? (
-                <span dir="rtl" lang="ar" className="mt-3 block leading-tight text-[0.5em] font-medium text-[var(--muted)]">{v.name.secondary}</span>
+                <span dir="auto" className="mt-3 block leading-tight text-[0.5em] font-medium text-[var(--muted)]">{v.name.secondary}</span>
               ) : null}
               </h1>
               <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-[var(--muted)]">
                 {v.rating !== undefined ? (
                   <span className="inline-flex items-center gap-2">
-                    <Stars rating={v.rating} className="text-[#f0b429]" />
+                    <Stars rating={v.rating} label={d.outOf5(v.rating.toFixed(1))} className="text-[#f0b429]" />
                     <span className="font-medium text-[var(--ink)]">{v.rating.toFixed(1)}</span>
-                    {v.reviews ? <span>({v.reviews} reviews)</span> : null}
+                    {v.reviews ? <span>({d.reviewsCount(v.reviews)})</span> : null}
                   </span>
                 ) : null}
-                <OpenStatus week={v.week} />
+                <OpenStatus week={v.week} lang={lang} />
               </div>
             </div>
 
             <div className="hidden flex-col gap-3 sm:flex md:min-w-[15rem]">
               {v.cta ? (
-                <a href={v.cta.href} target={v.cta.kind === "whatsapp" ? "_blank" : undefined} rel="noopener noreferrer" className={primary}>
+                <a href={v.cta.href} data-lead={v.cta.href.startsWith("#") ? undefined : v.cta.kind} target={v.cta.kind === "whatsapp" ? "_blank" : undefined} rel="noopener noreferrer" className={primary}>
                   {v.cta.label}
                 </a>
               ) : null}
               {v.directions ? (
-                <a href={v.directions} target="_blank" rel="noopener noreferrer" className={secondary}>
-                  Get directions
+                <a href={v.directions} data-lead="directions" target="_blank" rel="noopener noreferrer" className={secondary}>
+                  {d.getDirections}
                 </a>
               ) : null}
             </div>
@@ -90,7 +96,7 @@ export function GeneralTemplate({ b }: { b: Business }) {
 
       {/* Gallery */}
       {v.gallery.length ? (
-        <section className="mx-auto max-w-5xl px-4 pb-20 sm:px-6" aria-label="Photos">
+        <section className="mx-auto max-w-5xl px-4 pb-20 sm:px-6" aria-label={d.photos}>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
             {v.gallery.slice(0, 6).map((src) => (
               <Photo key={src} src={src} grade="general" sizes="(min-width: 640px) 33vw, 50vw" className="aspect-square rounded-2xl" />
@@ -102,7 +108,7 @@ export function GeneralTemplate({ b }: { b: Business }) {
       {/* Services */}
       {v.offerings.length ? (
         <section className="mx-auto max-w-3xl px-6 pb-20">
-          <h2 className="font-display mb-8 text-3xl font-bold tracking-tight">Services</h2>
+          <h2 className="font-display mb-8 text-3xl font-bold tracking-tight">{v.kind.services}</h2>
           <ul className="divide-y divide-[var(--line)] rounded-3xl bg-[var(--bg-2)] px-6">
             {v.offerings.map((item) => (
               <li key={item.name} className="flex items-baseline justify-between gap-4 py-4">
@@ -117,14 +123,28 @@ export function GeneralTemplate({ b }: { b: Business }) {
         </section>
       ) : null}
 
+      {/* Details for this category (vRB sheet, "Individual business page") */}
+      <Facts
+        v={v}
+        classes={{
+          section: "mx-auto max-w-5xl px-4 pb-20 sm:px-6",
+          heading: "font-display text-3xl font-bold tracking-tight",
+          card: "rounded-3xl bg-[var(--bg-2)] p-7",
+          label: "text-[var(--muted)]",
+          chip: "rounded-full bg-[var(--bg)] px-3.5 py-1.5 text-sm",
+          link: "rounded-full border border-[var(--line)] bg-[var(--bg-2)] px-6 py-3 text-sm font-medium hover:border-[var(--accent)]",
+          accent: "bg-[var(--accent)] text-[var(--accent-ink)]",
+        }}
+      />
+
       {/* Reviews */}
       {v.rating !== undefined && (v.distribution || v.mentions.length) ? (
         <section className="mx-auto max-w-5xl px-4 pb-20 sm:px-6">
           <div className="grid gap-4 md:grid-cols-2">
             <div className="rounded-3xl bg-[var(--bg-2)] p-8">
               <p className="font-display text-6xl font-bold tracking-tight">{v.rating.toFixed(1)}</p>
-              <Stars rating={v.rating} className="mt-2 text-lg text-[#f0b429]" />
-              {v.reviews ? <p className="mt-2 text-sm text-[var(--muted)]">{v.reviews} reviews on Google</p> : null}
+              <Stars rating={v.rating} label={d.outOf5(v.rating.toFixed(1))} className="mt-2 text-lg text-[#f0b429]" />
+              {v.reviews ? <p className="mt-2 text-sm text-[var(--muted)]">{d.reviewsOnGoogle(v.reviews)}</p> : null}
               {v.distribution ? (
                 <div className="mt-6">
                   <RatingBreakdown distribution={v.distribution} barClass="bg-[#f0b429]" trackClass="bg-[var(--ink)]/[0.07]" labelClass="text-[var(--muted)]" />
@@ -133,7 +153,7 @@ export function GeneralTemplate({ b }: { b: Business }) {
             </div>
             {v.mentions.length ? (
               <div className="rounded-3xl bg-[var(--bg-2)] p-8">
-                <h2 className="font-medium">What clients mention</h2>
+                <h2 className="font-medium">{v.kind.mentions}</h2>
                 <ul className="mt-5 space-y-3">
                   {v.mentions.map((m) => (
                     <li key={m.title} className="flex items-center justify-between gap-4 text-sm">
@@ -152,7 +172,7 @@ export function GeneralTemplate({ b }: { b: Business }) {
       <section className="mx-auto max-w-5xl px-4 pb-24 sm:px-6">
         <div className="grid gap-4 md:grid-cols-[1fr_1.3fr]">
           <div className="rounded-3xl bg-[var(--bg-2)] p-8">
-            <h2 className="font-display text-2xl font-bold tracking-tight">Opening hours</h2>
+            <h2 className="font-display text-2xl font-bold tracking-tight">{d.openingHours}</h2>
             {v.hoursRows.length ? (
               <dl className="mt-6 space-y-2.5 text-sm">
                 {v.hoursRows.map((h) => (
@@ -163,26 +183,25 @@ export function GeneralTemplate({ b }: { b: Business }) {
                 ))}
               </dl>
             ) : (
-              <p className="mt-6 text-sm text-[var(--muted)]">Call ahead for today&apos;s hours.</p>
+              <p className="mt-6 text-sm text-[var(--muted)]">{d.callAhead}</p>
             )}
             <div className="mt-8 space-y-1.5 border-t border-[var(--line)] pt-6 text-sm">
               {v.address ? <p>{v.address}</p> : null}
               {v.phone ? (
-                <a href={`tel:+${v.phone.full}`} className="block font-medium text-[var(--accent)]">
+                <a href={`tel:+${v.phone.full}`} data-lead="call" className="block font-medium text-[var(--accent)]">
                   {v.phone.display}
                 </a>
               ) : null}
             </div>
           </div>
           {v.coords ? (
-            <MapEmbed lat={v.coords.lat} lng={v.coords.lng} title={b.business} look="plain" className="min-h-[20rem] rounded-3xl" />
+            <MapEmbed lat={v.coords.lat} lng={v.coords.lng} title={d.mapOf(b.business)} look="plain" className="min-h-[20rem] rounded-3xl" />
           ) : null}
         </div>
       </section>
 
-      <footer className="border-t border-[var(--line)] px-6 py-10 text-center text-xs text-[var(--muted)]">
-        {v.name.primary}
-        {b.area ? `, ${b.area}` : ""}
+      <footer className="border-t border-[var(--line)] text-[var(--muted)]">
+        <SourceNote lang={lang} mapsUrl={v.mapsUrl} updated={v.reviewsUpdated} hasMentions={v.mentions.length > 0} />
       </footer>
 
       <StickyCta cta={v.cta} barClass="border-t border-[var(--line)] bg-[var(--bg)]/95 backdrop-blur" buttonClass="bg-[var(--accent)] text-[var(--accent-ink)]" />

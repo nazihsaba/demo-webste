@@ -5,12 +5,13 @@ import { EventsTemplate } from "./events";
 import { GeneralTemplate } from "./general";
 import { QuoteTemplate } from "./quote";
 import { RestaurantTemplate } from "./restaurant";
+import type { Lang } from "@/lib/i18n";
 import type { Business, TemplateId } from "@/lib/types";
 
 /**
  * Template id -> component. A new look is one new file plus one line here.
  */
-export const templates: Record<TemplateId, (props: { b: Business }) => React.ReactNode> = {
+export const templates: Record<TemplateId, (props: { b: Business; lang?: Lang }) => React.ReactNode> = {
   restaurant: RestaurantTemplate,
   "coffee-shop": CoffeeShopTemplate,
   appointments: AppointmentsTemplate,

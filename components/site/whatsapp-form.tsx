@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import type { FormField } from "@/lib/categories";
+import type { LocalField } from "@/lib/categories";
 
 /**
  * A short request form that becomes one WhatsApp message.
@@ -15,13 +15,18 @@ export function WhatsAppForm({
   fields,
   submit,
   callLabel,
+  chooseOne,
+  lead = "quote",
   classes,
 }: {
   phone: { full: string; display: string; isMobile: boolean };
   greeting: string;
-  fields: FormField[];
+  fields: LocalField[];
   submit: string;
   callLabel: string;
+  chooseOne: string;
+  /** What a sent form counts as in lead tracking. */
+  lead?: "quote" | "booking";
   classes: { label: string; input: string; button: string };
 }) {
   const id = useId();
@@ -29,7 +34,7 @@ export function WhatsAppForm({
 
   if (!phone.isMobile) {
     return (
-      <a href={`tel:+${phone.full}`} className={`block text-center ${classes.button}`}>
+      <a href={`tel:+${phone.full}`} data-lead="call" className={`block text-center ${classes.button}`}>
         {callLabel}: {phone.display}
       </a>
     );
@@ -49,7 +54,7 @@ export function WhatsAppForm({
     setValues((v) => ({ ...v, [key]: e.target.value }));
 
   return (
-    <form onSubmit={send} className="grid gap-4">
+    <form onSubmit={send} data-lead={lead} className="grid gap-4">
       {fields.map((f) => {
         const fid = `${id}-${f.id}`;
         return (
@@ -61,7 +66,7 @@ export function WhatsAppForm({
               <textarea id={fid} rows={3} required={f.required} placeholder={f.placeholder} value={values[f.id] ?? ""} onChange={set(f.id)} className={`resize-y ${classes.input}`} />
             ) : f.type === "select" ? (
               <select id={fid} required={f.required} value={values[f.id] ?? ""} onChange={set(f.id)} className={classes.input}>
-                <option value="">Choose one</option>
+                <option value="">{chooseOne}</option>
                 {f.options?.map((o) => (
                   <option key={o}>{o}</option>
                 ))}

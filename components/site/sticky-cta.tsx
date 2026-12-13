@@ -12,6 +12,7 @@ export function StickyCta({ cta, barClass, buttonClass }: { cta: View["cta"]; ba
         href={cta.href}
         target={cta.kind === "whatsapp" ? "_blank" : undefined}
         rel={cta.kind === "whatsapp" ? "noopener noreferrer" : undefined}
+        data-lead={cta.href.startsWith("#") ? undefined : cta.kind}
         className={`block rounded-full py-3.5 text-center font-medium ${buttonClass}`}
       >
         {cta.label}

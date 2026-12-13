@@ -29,7 +29,7 @@ export function MapEmbed({
   return (
     <div className={`overflow-hidden ${className}`}>
       <iframe
-        title={`Map showing ${title}`}
+        title={title}
         src={src}
         loading="lazy"
         referrerPolicy="no-referrer"

@@ -27,6 +27,16 @@ export const TEMPLATE_IDS: TemplateId[] = [
   "general",
 ];
 
+/** One class on a weekly timetable (fitness studios). */
+export type ClassSlot = { day: string; time: string; name: string; note?: string };
+
+/**
+ * Category-specific facts, all optional. Saved in the Supabase `attributes`
+ * column as JSON, e.g. { "brands": ["Toyota", "Kia"], "emergency": true }.
+ * The keys and their labels live in lib/directory.ts (ATTRS).
+ */
+export type Attributes = Partial<Record<string, string[] | string | number | boolean>>;
+
 export type Offering = { name: string; description?: string; price?: string };
 export type OpeningHour = { day: string; hours: string };
 export type ReviewTag = { title: string; count: number };
@@ -69,4 +79,18 @@ export type Business = {
   highlights?: string[];
   reviewTags?: ReviewTag[];
   reviewsDistribution?: ReviewsDistribution;
+
+  /* Directory fields (setup/04-directory-migration.sql). All optional:
+     a section or filter only appears once some business has the data. */
+  /** 1 to 4, shown as $ to $$$$. Budget filter. */
+  priceLevel?: number;
+  /** Name, location and phone checked by a person. */
+  verified?: boolean;
+  attributes?: Attributes;
+  schedule?: ClassSlot[];
+  website?: string;
+  menuUrl?: string;
+  bookingUrl?: string;
+  /** When the rating and reviews were last copied from Google. */
+  reviewsUpdatedAt?: string;
 };

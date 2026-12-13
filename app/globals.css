@@ -102,6 +102,28 @@
   --font-b: var(--font-atkinson), var(--font-plex-ar), system-ui, sans-serif;
 }
 
+/* Directory pages (home, categories, cities, search).
+   One calm ground; the accent follows the category's family, so a
+   salon list feels like the salon pages it leads to. */
+.t-dir {
+  --bg: #f6f5f2;
+  --bg-2: #ffffff;
+  --hero: #efece6;
+  --soft: #ebe8e1;
+  --ink: #17181c;
+  --muted: rgb(23 24 28 / 0.62);
+  --accent: #2447b8;
+  --accent-ink: #ffffff;
+  --line: rgb(23 24 28 / 0.1);
+  --font-d: var(--font-bricolage), var(--font-plex-ar), system-ui, sans-serif;
+  --font-b: var(--font-figtree), var(--font-plex-ar), system-ui, sans-serif;
+}
+.fam-appointments { --accent: #8a2d61; --hero: #f3eaf0; }
+.fam-quote { --accent: #c2410c; --hero: #e9ecef; }
+.fam-food { --accent: #a3361f; --hero: #f2ebe3; }
+.fam-events { --accent: #7d5628; --hero: #eceee7; }
+.fam-education { --accent: #1d6a4d; --hero: #e8f0ec; }
+
 .font-display { font-family: var(--font-d); }
 .font-body { font-family: var(--font-b); }
 

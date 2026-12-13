@@ -4,7 +4,7 @@ import { latinName, photoAsDataUrl } from "@/lib/og";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "Website preview";
+export const alt = "Business card";
 
 // rgb triplets: the image renderer needs rgba() for see-through colours.
 const COLORS = {
@@ -42,7 +42,7 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ slu
   const b = await getBusiness(slug);
   const c = COLORS[b?.template ?? "general"];
   const photo = await photoAsDataUrl(b?.imageUrl ?? b?.galleryUrls?.[0]);
-  const name = b ? latinName(b.business) : "Website preview";
+  const name = b ? latinName(b.business) : "";
   const kicker = b ? [b.category, b.area].filter(Boolean).join(" in ") : "";
 
   return new ImageResponse(

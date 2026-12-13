@@ -2,11 +2,15 @@ import { MapEmbed } from "@/components/site/map-embed";
 import { Mosaic } from "@/components/site/mosaic";
 import { OpenStatus } from "@/components/site/open-status";
 import { Photo } from "@/components/site/photo";
-import { PreviewBanner } from "@/components/site/preview-banner";
+import { Facts } from "@/components/site/facts";
+import { LeadTracker } from "@/components/site/lead-tracker";
+import { SiteHeader } from "@/components/site/site-header";
+import { SourceNote } from "@/components/site/source-note";
 import { RatingBreakdown } from "@/components/site/rating-breakdown";
 import { Stars } from "@/components/site/stars";
 import { StickyCta } from "@/components/site/sticky-cta";
-import { buildView } from "@/lib/view";
+import type { Lang } from "@/lib/i18n";
+import { buildView, crumbsFor } from "@/lib/view";
 import type { Business } from "@/lib/types";
 
 /**
@@ -14,15 +18,17 @@ import type { Business } from "@/lib/types";
  * Dark green-black, brass rules, serif display, a printed-menu feel.
  * The photos carry the page; the type stays quiet around them.
  */
-export function RestaurantTemplate({ b }: { b: Business }) {
-  const v = buildView(b);
+export function RestaurantTemplate({ b, lang = "en" }: { b: Business; lang?: Lang }) {
+  const v = buildView(b, lang);
+  const d = v.t;
 
   return (
     <div className="t-restaurant font-body min-h-screen bg-[var(--bg)] text-[var(--ink)] antialiased">
-      <PreviewBanner business={b.business} className="border-b border-white/10 bg-black/50 text-white/55" />
+      <SiteHeader lang={lang} path={`/${b.slug}`} crumbs={crumbsFor(v)} className="border-b border-white/10 bg-black/50 text-white/55" />
+      <LeadTracker slug={b.slug} lang={lang} />
 
       {/* Hero */}
-      <header className="relative isolate flex min-h-[88svh] flex-col justify-end overflow-hidden">
+      <header id="main" className="relative isolate flex min-h-[88svh] flex-col justify-end overflow-hidden">
         {v.hero ? (
           <Photo src={v.hero} grade="restaurant" sizes="100vw" priority className="absolute inset-0 -z-20" />
         ) : (
@@ -37,27 +43,27 @@ export function RestaurantTemplate({ b }: { b: Business }) {
           >
             {v.name.primary}
             {v.name.secondary ? (
-                <span dir="rtl" lang="ar" className="mt-3 block leading-tight text-[0.42em] font-normal text-[var(--muted)]">{v.name.secondary}</span>
+                <span dir="auto" className="mt-3 block leading-tight text-[0.42em] font-normal text-[var(--muted)]">{v.name.secondary}</span>
               ) : null}
           </h1>
 
           <div className="reveal-late mt-7 flex flex-wrap items-center gap-x-7 gap-y-3 text-sm text-[var(--muted)]">
             {v.rating !== undefined ? (
               <span className="inline-flex items-center gap-2.5">
-                <Stars rating={v.rating} className="text-[var(--accent)]" />
+                <Stars rating={v.rating} label={d.outOf5(v.rating.toFixed(1))} className="text-[var(--accent)]" />
                 <span>
                   {v.rating.toFixed(1)}
-                  {v.reviews ? ` from ${v.reviews} reviews` : ""}
+                  {v.reviews ? ` ${d.fromReviews(v.reviews)}` : ""}
                 </span>
               </span>
             ) : null}
-            <OpenStatus week={v.week} />
+            <OpenStatus week={v.week} lang={lang} />
           </div>
 
           <div className="reveal-late mt-9 hidden flex-wrap gap-3 sm:flex">
             {v.cta ? (
               <a
-                href={v.cta.href}
+                href={v.cta.href} data-lead={v.cta.href.startsWith("#") ? undefined : v.cta.kind}
                 target={v.cta.kind === "whatsapp" ? "_blank" : undefined}
                 rel="noopener noreferrer"
                 className="rounded-full bg-[var(--accent)] px-7 py-3.5 font-medium text-[var(--accent-ink)] transition-colors hover:bg-[#dbb53c] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
@@ -67,12 +73,12 @@ export function RestaurantTemplate({ b }: { b: Business }) {
             ) : null}
             {v.directions ? (
               <a
-                href={v.directions}
+                href={v.directions} data-lead="directions"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="rounded-full border border-[var(--line)] px-7 py-3.5 text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
               >
-                Get directions
+                {d.getDirections}
               </a>
             ) : null}
           </div>
@@ -97,7 +103,7 @@ export function RestaurantTemplate({ b }: { b: Business }) {
 
       {/* Gallery */}
       {v.gallery.length ? (
-        <section className="mx-auto max-w-6xl px-3 pb-24 sm:px-6 sm:pb-32" aria-label="Photos">
+        <section className="mx-auto max-w-6xl px-3 pb-24 sm:px-6 sm:pb-32" aria-label={d.photos}>
           <Mosaic photos={v.gallery} grade="restaurant" />
         </section>
       ) : null}
@@ -108,8 +114,8 @@ export function RestaurantTemplate({ b }: { b: Business }) {
           <div className="mx-auto grid max-w-6xl gap-14 px-6 py-20 md:grid-cols-[auto_1fr_1fr] md:items-center md:gap-16">
             <div>
               <p className="font-display text-[5.5rem] leading-none font-light">{v.rating.toFixed(1)}</p>
-              <Stars rating={v.rating} className="mt-3 text-lg text-[var(--accent)]" />
-              {v.reviews ? <p className="mt-3 text-sm text-[var(--muted)]">from {v.reviews} Google reviews</p> : null}
+              <Stars rating={v.rating} label={d.outOf5(v.rating.toFixed(1))} className="mt-3 text-lg text-[var(--accent)]" />
+              {v.reviews ? <p className="mt-3 text-sm text-[var(--muted)]">{d.reviewsOnGoogle(v.reviews)}</p> : null}
             </div>
             {v.distribution ? (
               <RatingBreakdown
@@ -123,12 +129,12 @@ export function RestaurantTemplate({ b }: { b: Business }) {
             )}
             {v.mentions.length ? (
               <div>
-                <h2 className="mb-5 text-sm text-[var(--accent)]">What guests talk about</h2>
+                <h2 className="mb-5 text-sm text-[var(--accent)]">{v.kind.mentions}</h2>
                 <ul className="space-y-3">
                   {v.mentions.slice(0, 5).map((m) => (
                     <li key={m.title} className="flex items-baseline justify-between gap-4 border-b border-[var(--line)] pb-3">
                       <span className="font-display text-xl capitalize">{m.title}</span>
-                      <span className="text-sm text-[var(--muted)] tabular-nums">{m.count} mentions</span>
+                      <span className="text-sm text-[var(--muted)] tabular-nums">{d.mentionsCount(m.count)}</span>
                     </li>
                   ))}
                 </ul>
@@ -138,11 +144,25 @@ export function RestaurantTemplate({ b }: { b: Business }) {
         </section>
       ) : null}
 
+      {/* Details for this category (vRB sheet, "Individual business page") */}
+      <Facts
+        v={v}
+        classes={{
+          section: "mx-auto max-w-4xl px-6 pt-24 sm:pt-32",
+          heading: "font-display text-center text-4xl font-light",
+          card: "border border-[var(--line)] p-7",
+          label: "text-[var(--muted)]",
+          chip: "rounded-full border border-[var(--line)] px-3.5 py-1 text-sm",
+          link: "rounded-full border border-[var(--accent)] px-6 py-3 text-sm text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]",
+          accent: "bg-[var(--accent)] text-[var(--accent-ink)]",
+        }}
+      />
+
       {/* Menu */}
       {v.offerings.length ? (
         <section className="px-6 py-24 sm:py-32">
           <div className="mx-auto max-w-2xl">
-            <h2 className="font-display mb-14 text-center text-4xl font-light">From the kitchen</h2>
+            <h2 className="font-display mb-14 text-center text-4xl font-light">{v.kind.services}</h2>
             <ul className="space-y-9">
               {v.offerings.map((item) => (
                 <li key={item.name}>
@@ -162,7 +182,7 @@ export function RestaurantTemplate({ b }: { b: Business }) {
       {/* Visit */}
       <section className="mx-auto grid max-w-6xl gap-12 px-6 py-24 sm:py-32 md:grid-cols-2 md:gap-16">
         <div>
-          <h2 className="font-display text-4xl font-light">Come and find us</h2>
+          <h2 className="font-display text-4xl font-light">{d.comeFindUs}</h2>
 
           {v.hoursRows.length ? (
             <dl className="mt-10 space-y-3 text-sm">
@@ -178,7 +198,7 @@ export function RestaurantTemplate({ b }: { b: Business }) {
           <div className="mt-10 space-y-2 text-sm">
             {v.address ? <p className="text-[var(--ink)]/85">{v.address}</p> : null}
             {v.phone ? (
-              <a href={`tel:+${v.phone.full}`} className="block text-[var(--muted)] hover:text-[var(--ink)]">
+              <a href={`tel:+${v.phone.full}`} data-lead="call" className="block text-[var(--muted)] hover:text-[var(--ink)]">
                 {v.phone.display}
               </a>
             ) : null}
@@ -187,7 +207,7 @@ export function RestaurantTemplate({ b }: { b: Business }) {
           <div className="mt-10 flex flex-wrap gap-3">
             {v.cta ? (
               <a
-                href={v.cta.href}
+                href={v.cta.href} data-lead={v.cta.href.startsWith("#") ? undefined : v.cta.kind}
                 target={v.cta.kind === "whatsapp" ? "_blank" : undefined}
                 rel="noopener noreferrer"
                 className="rounded-full bg-[var(--accent)] px-6 py-3 text-sm font-medium text-[var(--accent-ink)] hover:bg-[#dbb53c]"
@@ -197,12 +217,12 @@ export function RestaurantTemplate({ b }: { b: Business }) {
             ) : null}
             {v.directions ? (
               <a
-                href={v.directions}
+                href={v.directions} data-lead="directions"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="rounded-full border border-[var(--line)] px-6 py-3 text-sm hover:border-[var(--accent)]"
               >
-                Get directions
+                {d.getDirections}
               </a>
             ) : null}
           </div>
@@ -212,16 +232,15 @@ export function RestaurantTemplate({ b }: { b: Business }) {
           <MapEmbed
             lat={v.coords.lat}
             lng={v.coords.lng}
-            title={b.business}
+            title={d.mapOf(b.business)}
             look="dark"
             className="aspect-[4/3] rounded-sm border border-[var(--line)] md:aspect-auto md:min-h-[26rem]"
           />
         ) : null}
       </section>
 
-      <footer className="border-t border-[var(--line)] px-6 py-10 text-center text-xs text-[var(--muted)]">
-        {v.name.primary}
-        {b.area ? `, ${b.area}` : ""}
+      <footer className="border-t border-[var(--line)] text-[var(--muted)]">
+        <SourceNote lang={lang} mapsUrl={v.mapsUrl} updated={v.reviewsUpdated} hasMentions={v.mentions.length > 0} />
       </footer>
 
       <StickyCta cta={v.cta} barClass="bg-[var(--bg)]/95 backdrop-blur" buttonClass="bg-[var(--accent)] text-[var(--accent-ink)]" />

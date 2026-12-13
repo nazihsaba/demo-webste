@@ -1,13 +1,17 @@
 import { MapEmbed } from "@/components/site/map-embed";
 import { OpenStatus } from "@/components/site/open-status";
 import { Photo } from "@/components/site/photo";
-import { PreviewBanner } from "@/components/site/preview-banner";
+import { Facts } from "@/components/site/facts";
+import { LeadTracker } from "@/components/site/lead-tracker";
+import { SiteHeader } from "@/components/site/site-header";
+import { SourceNote } from "@/components/site/source-note";
 import { RatingBreakdown } from "@/components/site/rating-breakdown";
 import { Stars } from "@/components/site/stars";
 import { StickyCta } from "@/components/site/sticky-cta";
 import { WhatsAppForm } from "@/components/site/whatsapp-form";
-import { kindById } from "@/lib/categories";
-import { buildView } from "@/lib/view";
+import { kindById, localizeKind } from "@/lib/categories";
+import type { Lang } from "@/lib/i18n";
+import { buildView, crumbsFor } from "@/lib/view";
 import type { Business } from "@/lib/types";
 
 /**
@@ -17,11 +21,12 @@ import type { Business } from "@/lib/types";
  * The page's main job is the quote form, drawn as a tear-off job ticket
  * next to the name, which sends the answers as one WhatsApp message.
  */
-export function QuoteTemplate({ b }: { b: Business }) {
-  const v = buildView(b);
+export function QuoteTemplate({ b, lang = "en" }: { b: Business; lang?: Lang }) {
+  const v = buildView(b, lang);
+  const d = v.t;
   // A business that landed here by hand, with no quote category, borrows
   // the home-maintenance form so it still gets one.
-  const k = v.kind.form ? v.kind : kindById("home");
+  const k = v.kind.form ? v.kind : localizeKind(kindById("home"), lang);
   const form = k.form!;
   const greeting = k.cta.message.replace("{name}", v.name.primary);
   const hasForm = Boolean(v.phone);
@@ -38,17 +43,18 @@ export function QuoteTemplate({ b }: { b: Business }) {
 
   return (
     <div className="t-quote font-body min-h-screen bg-[var(--bg)] text-[var(--ink)] antialiased">
-      <PreviewBanner business={b.business} className="bg-[var(--steel)] text-white/55" />
+      <SiteHeader lang={lang} path={`/${b.slug}`} crumbs={crumbsFor(v)} className="bg-[var(--steel)] text-white/55" />
+      <LeadTracker slug={b.slug} lang={lang} />
 
       {/* Hero: steel band with the job ticket */}
-      <header className="bg-[var(--steel)] text-white">
+      <header id="main" className="bg-[var(--steel)] text-white">
         <div className="mx-auto grid max-w-6xl gap-10 px-6 pt-10 pb-14 sm:pt-16 md:grid-cols-[1.15fr_0.85fr] md:items-start md:gap-14 md:pb-20">
           <div className="reveal md:pt-6">
             {v.kicker ? <p className="text-base font-medium text-[#fb8a4c]">{v.kicker}</p> : null}
             <h1 className="font-display mt-2 text-[clamp(3.2rem,9vw,6.5rem)] leading-[0.88] font-bold tracking-[-0.01em] text-balance">
               {v.name.primary}
               {v.name.secondary ? (
-                <span dir="rtl" lang="ar" className="mt-3 block text-[0.4em] leading-tight font-medium text-white/60">
+                <span dir="auto" className="mt-3 block text-[0.4em] leading-tight font-medium text-white/60">
                   {v.name.secondary}
                 </span>
               ) : null}
@@ -58,12 +64,12 @@ export function QuoteTemplate({ b }: { b: Business }) {
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-white/70">
               {v.rating !== undefined ? (
                 <span className="inline-flex items-center gap-2">
-                  <Stars rating={v.rating} className="text-[#fbbf24]" />
+                  <Stars rating={v.rating} label={d.outOf5(v.rating.toFixed(1))} className="text-[#fbbf24]" />
                   <span className="font-semibold text-white">{v.rating.toFixed(1)}</span>
-                  {v.reviews ? <span>from {v.reviews} reviews</span> : null}
+                  {v.reviews ? <span>{d.fromReviews(v.reviews)}</span> : null}
                 </span>
               ) : null}
-              <OpenStatus week={v.week} />
+              <OpenStatus week={v.week} lang={lang} />
             </div>
 
             {v.hero ? (
@@ -76,16 +82,16 @@ export function QuoteTemplate({ b }: { b: Business }) {
             <div id="request" className="reveal-late scroll-mt-6 rounded-xl bg-[var(--bg-2)] text-[var(--ink)] shadow-[0_30px_60px_-30px_rgb(0_0_0/0.6)]">
               <div className="px-6 pt-6 pb-5 sm:px-8 sm:pt-8">
                 <h2 className="font-display text-3xl font-bold">{form.title}</h2>
-                <p className="mt-1.5 text-sm text-[var(--muted)]">{v.phone!.isMobile ? form.intro : "This number is a landline, so call to ask for a quote."}</p>
+                <p className="mt-1.5 text-sm text-[var(--muted)]">{v.phone!.isMobile ? form.intro : d.landlineQuote}</p>
               </div>
               <div className="perforation on-steel" aria-hidden="true" />
               <div className="px-6 pt-6 pb-7 sm:px-8 sm:pb-8">
-                <WhatsAppForm phone={v.phone!} greeting={greeting} fields={form.fields} submit={form.submit} callLabel={k.cta.call} classes={field} />
+                <WhatsAppForm phone={v.phone!} greeting={greeting} fields={form.fields} submit={form.submit} callLabel={k.cta.call} chooseOne={d.chooseOne} classes={field} />
               </div>
             </div>
           ) : v.directions ? (
-            <a href={v.directions} target="_blank" rel="noopener noreferrer" className={`self-start ${button}`}>
-              Get directions
+            <a href={v.directions} data-lead="directions" target="_blank" rel="noopener noreferrer" className={`self-start ${button}`}>
+              {d.getDirections}
             </a>
           ) : null}
         </div>
@@ -114,7 +120,7 @@ export function QuoteTemplate({ b }: { b: Business }) {
             </div>
           ) : null}
           <div className={v.offerings.length ? "" : "md:col-span-2 md:max-w-3xl"}>
-            <h2 className="font-display text-4xl font-bold">About the shop</h2>
+            <h2 className="font-display text-4xl font-bold">{d.aboutShop}</h2>
             <p className="mt-6 text-lg leading-relaxed">{v.about}</p>
             {v.highlights.length ? (
               <ul className="mt-8 flex flex-wrap gap-2">
@@ -133,9 +139,23 @@ export function QuoteTemplate({ b }: { b: Business }) {
         </section>
       )}
 
+      {/* Details for this category (vRB sheet, "Individual business page") */}
+      <Facts
+        v={v}
+        classes={{
+          section: "mx-auto max-w-6xl px-6 pb-20",
+          heading: "font-display text-4xl font-bold",
+          card: "rounded-lg border border-[var(--line)] bg-[var(--bg-2)] p-6 sm:p-8",
+          label: "text-[var(--muted)]",
+          chip: "rounded-md border border-[var(--line)] bg-[var(--bg)] px-3 py-1.5 text-sm font-medium",
+          link: "rounded-lg border-2 border-[var(--ink)] px-5 py-2.5 text-sm font-semibold hover:bg-[var(--ink)] hover:text-white",
+          accent: "bg-[var(--accent)] text-[var(--accent-ink)]",
+        }}
+      />
+
       {/* Workshop photos */}
       {v.gallery.length ? (
-        <section className="mx-auto max-w-6xl px-6 pb-20" aria-label="Photos">
+        <section className="mx-auto max-w-6xl px-6 pb-20" aria-label={d.photos}>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {v.gallery.slice(0, 4).map((src, i) => (
               <Photo
@@ -156,8 +176,8 @@ export function QuoteTemplate({ b }: { b: Business }) {
           <div className="mx-auto grid max-w-6xl gap-14 md:grid-cols-2">
             <div>
               <p className="font-display text-7xl font-bold">{v.rating.toFixed(1)}</p>
-              <Stars rating={v.rating} className="mt-1 text-lg text-[#f59e0b]" />
-              {v.reviews ? <p className="mt-2 text-[var(--muted)]">{v.reviews} reviews on Google</p> : null}
+              <Stars rating={v.rating} label={d.outOf5(v.rating.toFixed(1))} className="mt-1 text-lg text-[#f59e0b]" />
+              {v.reviews ? <p className="mt-2 text-[var(--muted)]">{d.reviewsOnGoogle(v.reviews)}</p> : null}
               {v.distribution ? (
                 <div className="mt-6 max-w-sm">
                   <RatingBreakdown distribution={v.distribution} barClass="bg-[var(--accent)]" trackClass="bg-[var(--ink)]/[0.08]" labelClass="text-[var(--muted)]" />
@@ -185,7 +205,7 @@ export function QuoteTemplate({ b }: { b: Business }) {
       <section className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
         <div className="grid gap-10 md:grid-cols-[1fr_1.3fr]">
           <div>
-            <h2 className="font-display text-4xl font-bold">Hours and location</h2>
+            <h2 className="font-display text-4xl font-bold">{d.hoursAndLocation}</h2>
             {v.hoursRows.length ? (
               <dl className="mt-8 space-y-2.5">
                 {v.hoursRows.map((h) => (
@@ -196,29 +216,28 @@ export function QuoteTemplate({ b }: { b: Business }) {
                 ))}
               </dl>
             ) : (
-              <p className="mt-8 text-[var(--muted)]">Call ahead to check today&apos;s hours.</p>
+              <p className="mt-8 text-[var(--muted)]">{d.callAhead}</p>
             )}
             <div className="mt-8 space-y-1.5">
               {v.address ? <p className="text-[var(--muted)]">{v.address}</p> : null}
               {v.phone ? (
-                <a href={`tel:+${v.phone.full}`} className="block text-lg font-semibold text-[var(--accent)]">
+                <a href={`tel:+${v.phone.full}`} data-lead="call" className="block text-lg font-semibold text-[var(--accent)]">
                   {v.phone.display}
                 </a>
               ) : null}
               {v.directions ? (
-                <a href={v.directions} target="_blank" rel="noopener noreferrer" className="inline-block pt-2 font-semibold underline underline-offset-4">
-                  Get directions
+                <a href={v.directions} data-lead="directions" target="_blank" rel="noopener noreferrer" className="inline-block pt-2 font-semibold underline underline-offset-4">
+                  {d.getDirections}
                 </a>
               ) : null}
             </div>
           </div>
-          {v.coords ? <MapEmbed lat={v.coords.lat} lng={v.coords.lng} title={b.business} look="plain" className="min-h-[20rem] rounded-lg" /> : null}
+          {v.coords ? <MapEmbed lat={v.coords.lat} lng={v.coords.lng} title={d.mapOf(b.business)} look="plain" className="min-h-[20rem] rounded-lg" /> : null}
         </div>
       </section>
 
-      <footer className="bg-[var(--steel)] px-6 py-10 text-center text-xs text-white/50">
-        {v.name.primary}
-        {b.area ? `, ${b.area}` : ""}
+      <footer className="bg-[var(--steel)] text-white/50">
+        <SourceNote lang={lang} mapsUrl={v.mapsUrl} updated={v.reviewsUpdated} hasMentions={v.mentions.length > 0} />
       </footer>
 
       <StickyCta cta={heroCta} barClass="border-t border-[var(--line)] bg-[var(--bg)]/95 backdrop-blur" buttonClass="bg-[var(--accent)] text-[var(--accent-ink)]" />

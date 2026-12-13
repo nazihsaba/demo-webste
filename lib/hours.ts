@@ -1,3 +1,4 @@
+import { dayName, hoursText, t, type Lang } from "./i18n";
 import type { OpeningHour } from "./types";
 
 /**
@@ -40,11 +41,11 @@ export function normalizeWeek(list?: OpeningHour[]): OpeningHour[] | undefined {
 }
 
 /** Seven identical days become one "Every day" row. */
-export function collapseWeek(week?: OpeningHour[]): { label: string; hours: string }[] {
+export function collapseWeek(week?: OpeningHour[], lang: Lang = "en"): { label: string; hours: string }[] {
   if (!week?.length) return [];
   const same = week.length === 7 && week.every((d) => d.hours === week[0].hours);
-  if (same) return [{ label: "Every day", hours: week[0].hours }];
-  return week.map((d) => ({ label: d.day, hours: d.hours }));
+  if (same) return [{ label: t(lang).everyDay, hours: hoursText(week[0].hours, lang) }];
+  return week.map((d) => ({ label: dayName(d.day, lang), hours: hoursText(d.hours, lang) }));
 }
 
 function parseTime(raw: string, fallbackSuffix?: string): number | null {
@@ -79,7 +80,11 @@ export function parseDay(text: string): Range[] | "closed" | "allday" | null {
   return ranges.length ? ranges : null;
 }
 
-export function formatMinutes(total: number): string {
+export function formatMinutes(total: number, lang: Lang = "en"): string {
+  return hoursText(formatMinutesEn(total), lang);
+}
+
+function formatMinutesEn(total: number): string {
   const m = ((total % 1440) + 1440) % 1440;
   const h24 = Math.floor(m / 60);
   const min = m % 60;
@@ -105,41 +110,50 @@ export function beirutNow(date = new Date()): { dayIndex: number; minutes: numbe
 export type OpenState = { open: boolean; label: string };
 
 /** "Open now until 1 AM" or "Closed now, opens 8 AM". Null when we can't tell. */
-export function statusFor(week: OpeningHour[] | undefined, now = beirutNow()): OpenState | null {
+export function statusFor(week: OpeningHour[] | undefined, lang: Lang = "en", now = beirutNow()): OpenState | null {
   if (!week?.length || now.dayIndex < 0) return null;
-  const hoursFor = (i: number) => week.find((d) => d.day === DAYS[(i + 7) % 7])?.hours;
+  const d = t(lang);
+  const fmt = (m: number) => formatMinutes(m, lang);
+  const hoursFor = (i: number) => week.find((w) => w.day === DAYS[(i + 7) % 7])?.hours;
 
   const today = hoursFor(now.dayIndex);
   const yesterday = hoursFor(now.dayIndex - 1);
   if (!today) return null;
 
-  const t = parseDay(today);
+  const tp = parseDay(today);
   const y = yesterday ? parseDay(yesterday) : null;
-  if (t === null) return null;
+  if (tp === null) return null;
 
-  if (t === "allday") return { open: true, label: "Open now, 24 hours" };
+  if (tp === "allday") return { open: true, label: d.openAllDay };
 
   // Still inside last night's late shift?
   if (Array.isArray(y)) {
     const spill = y.find((r) => r.close > 1440 && now.minutes < r.close - 1440);
-    if (spill) return { open: true, label: `Open now until ${formatMinutes(spill.close)}` };
+    if (spill) return { open: true, label: d.openUntil(fmt(spill.close)) };
   }
 
-  if (Array.isArray(t)) {
-    const current = t.find((r) => now.minutes >= r.open && now.minutes < r.close);
-    if (current) return { open: true, label: `Open now until ${formatMinutes(current.close)}` };
-    const later = t.find((r) => r.open > now.minutes);
-    if (later) return { open: false, label: `Closed now, opens ${formatMinutes(later.open)}` };
+  if (Array.isArray(tp)) {
+    const current = tp.find((r) => now.minutes >= r.open && now.minutes < r.close);
+    if (current) return { open: true, label: d.openUntil(fmt(current.close)) };
+    const later = tp.find((r) => r.open > now.minutes);
+    if (later) return { open: false, label: d.closedOpens(fmt(later.open)) };
   }
 
   for (let i = 1; i <= 7; i++) {
     const next = hoursFor(now.dayIndex + i);
     const p = next ? parseDay(next) : null;
-    if (p === "allday") return { open: false, label: `Closed now, opens ${DAYS[(now.dayIndex + i) % 7]}` };
+    const day = dayName(DAYS[(now.dayIndex + i) % 7], lang);
+    if (p === "allday") return { open: false, label: d.closedOpens(day) };
     if (Array.isArray(p) && p.length) {
-      const when = i === 1 ? "tomorrow" : DAYS[(now.dayIndex + i) % 7];
-      return { open: false, label: `Closed now, opens ${when} ${formatMinutes(p[0].open)}` };
+      const when = i === 1 ? d.tomorrow : day;
+      return { open: false, label: d.closedOpens(`${when} ${fmt(p[0].open)}`) };
     }
   }
-  return { open: false, label: "Closed now" };
+  return { open: false, label: d.closedNow };
+}
+
+/** True when open right now. Used by the "Open now" filter. */
+export function isOpenNow(week: OpeningHour[] | undefined): boolean | null {
+  const s = statusFor(week);
+  return s ? s.open : null;
 }
