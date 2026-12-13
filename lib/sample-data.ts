@@ -389,4 +389,23 @@ export const sampleBusinesses: Omit<Business, "kind">[] = [
       { day: "Sunday", hours: "Closed" },
     ],
   },
+  {
+    // Matches no category, so it shows the general design.
+    slug: "dar-el-kalima-bookshop-hamra-c1d2",
+    business: "Dar el Kalima Bookshop",
+    template: "general",
+    category: "Book store",
+    area: "Hamra",
+    address: "Makdessi street, Hamra, Beirut",
+    phone: "96170111222",
+    rating: 4.6,
+    reviews: 54,
+    lat: 33.8958,
+    lng: 35.4801,
+    highlights: ["Arabic, French and English books", "Orders in a week"],
+    openingHours: [
+      ...["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((day) => ({ day, hours: "9 AM–7 PM" })),
+      { day: "Sunday", hours: "Closed" },
+    ],
+  },
 ];

@@ -2,14 +2,18 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { templates, themeColors } from "@/components/templates";
 import { getAllSlugs, getBusiness } from "@/lib/get-business";
-import type { Lang } from "@/lib/i18n";
+import { href, type Lang } from "@/lib/i18n";
 import { buildView } from "@/lib/view";
-import { alternates } from "./directory-pages";
 
 /**
  * One business: its data, dressed in its template, in one language.
  * The same business is at /<slug> (English) and /ar/<slug> (Arabic).
  */
+
+/** hreflang links between the English and Arabic copies. */
+function alternates(lang: Lang, path: string): Metadata["alternates"] {
+  return { canonical: href(lang, path), languages: { en: path, ar: href("ar", path) } };
+}
 
 export async function businessParams() {
   const slugs = await getAllSlugs();

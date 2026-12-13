@@ -2,7 +2,7 @@ import Image from "next/image";
 import { canResize } from "@/lib/image";
 
 /** One colour treatment per template, defined in globals.css. */
-export type Grade = "restaurant" | "coffee" | "general" | "appt" | "quote" | "events" | "edu";
+export type Grade = "restaurant" | "coffee" | "general" | "appt" | "quote" | "events" | "edu" | "clinic" | "fitness" | "pet" | "home" | "repair";
 
 /**
  * One photo, resized by Next.js for the screen it's shown on.

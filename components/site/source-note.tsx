@@ -2,8 +2,7 @@ import { t, type Lang } from "@/lib/i18n";
 
 /**
  * Checklist "Source attribution": where the facts come from and how fresh
- * the reviews are, a link to the source, and an honest line that this is
- * a directory page, not the business's own site.
+ * the reviews are, and a link to the source.
  */
 export function SourceNote({
   lang,
@@ -34,7 +33,6 @@ export function SourceNote({
         ) : null}
       </p>
       {hasMentions ? <p>{d.mentionsSource}</p> : null}
-      <p>{d.preview} {d.claimLine}</p>
     </div>
   );
 }

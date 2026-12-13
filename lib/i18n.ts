@@ -189,6 +189,27 @@ export const dict = {
     mapOf: (name: string) => `Map showing ${name}`,
     outOf5: (r: string) => `${r} out of 5`,
 
+    // Words used by one template each
+    emergencyBanner: "Emergency call-outs available",
+    callNow: "Call now",
+    areasWeCover: "Areas we cover",
+    basedIn: (area: string) => `Based in ${area}`,
+    whyChoose: "Good to know",
+    aboutClinic: "About the clinic",
+    bookAVisit: "Book a visit",
+    timetable: "This week's classes",
+    trialBanner: "Your first class is free",
+    tryAClass: "Try a class",
+    whatWeOffer: "What we offer",
+    petsWeCareFor: "Pets we care for",
+    byAppointment: "By appointment",
+    repairMenu: "Repair menu",
+    repair: "Repair",
+    price: "Price",
+    devicesWeFix: "Devices we fix",
+    brandsWeFix: "Brands we fix",
+    getAQuote: "Get a quote",
+
     // Hours
     everyDay: "Every day",
     openAllDay: "Open now, 24 hours",
@@ -206,8 +227,8 @@ export const dict = {
     and: "and",
 
     notFoundTitle: "Nothing here",
-    notFoundText: "This link doesn't match any business or page in the directory.",
-    notFoundBack: "Go to the directory",
+    notFoundText: "This link doesn't match any business page.",
+    notFoundBack: "Go to the admin page",
   },
   ar: {
     tagline: "اعثر على أفضل المحلات والخدمات في لبنان",
@@ -319,6 +340,26 @@ export const dict = {
     mapOf: (name: string) => `خريطة تظهر ${name}`,
     outOf5: (r: string) => `${r} من 5`,
 
+    emergencyBanner: "خدمة طوارئ متوفرة",
+    callNow: "اتصل الآن",
+    areasWeCover: "المناطق التي نغطيها",
+    basedIn: (area: string) => `مقرّنا في ${area}`,
+    whyChoose: "معلومات مفيدة",
+    aboutClinic: "عن العيادة",
+    bookAVisit: "احجز موعدًا",
+    timetable: "حصص هذا الأسبوع",
+    trialBanner: "حصتك الأولى مجانية",
+    tryAClass: "جرّب حصة",
+    whatWeOffer: "ماذا نقدّم",
+    petsWeCareFor: "الحيوانات التي نهتم بها",
+    byAppointment: "بموعد مسبق",
+    repairMenu: "لائحة التصليحات",
+    repair: "التصليح",
+    price: "السعر",
+    devicesWeFix: "الأجهزة التي نصلّحها",
+    brandsWeFix: "الماركات التي نصلّحها",
+    getAQuote: "اطلب عرض سعر",
+
     everyDay: "كل يوم",
     openAllDay: "مفتوح الآن، 24 ساعة",
     openUntil: (t: string) => `مفتوح الآن حتى ${t}`,
@@ -334,8 +375,8 @@ export const dict = {
     and: "و",
 
     notFoundTitle: "لا شيء هنا",
-    notFoundText: "هذا الرابط لا يطابق أي محل أو صفحة في الدليل.",
-    notFoundBack: "اذهب إلى الدليل",
+    notFoundText: "هذا الرابط لا يطابق صفحة أي محل.",
+    notFoundBack: "اذهب إلى صفحة الإدارة",
   },
 } satisfies Record<Lang, Record<string, unknown>>;
 

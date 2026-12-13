@@ -94,7 +94,7 @@ export const KINDS: Kind[] = [
   },
   {
     id: "pet",
-    template: "appointments",
+    template: "pet",
     match: /\bpets?\b|veterinar|\bvet\b|\bdogs?\b|\bcats?\b|groomer|animal|kennel|aquarium/i,
     cta: {
       whatsapp: { en: "Book on WhatsApp", ar: "احجز على واتساب" },
@@ -103,10 +103,31 @@ export const KINDS: Kind[] = [
     },
     services: { en: "Services", ar: "الخدمات" },
     mentions: { en: "What pet owners mention", ar: "ماذا يذكر أصحاب الحيوانات" },
+    form: {
+      title: { en: "Book a visit", ar: "احجز موعدًا" },
+      intro: { en: "Tell them about your pet. It goes to them as a WhatsApp message.", ar: "خبّرهم عن حيوانك. بتوصلهم كرسالة واتساب." },
+      submit: sendWhatsApp,
+      fields: [
+        {
+          id: "pet",
+          label: { en: "Your pet", ar: "حيوانك" },
+          type: "select",
+          options: [
+            { en: "Dog", ar: "كلب" },
+            { en: "Cat", ar: "قطة" },
+            { en: "Bird", ar: "عصفور" },
+            { en: "Other", ar: "غير ذلك" },
+          ],
+          required: true,
+        },
+        { id: "job", label: { en: "What do they need?", ar: "شو بحاجة؟" }, type: "text", placeholder: { en: "Vaccines, grooming, check-up", ar: "تلقيح، تزيين، فحص" }, required: true },
+        { id: "date", label: { en: "Preferred day", ar: "اليوم المفضّل" }, type: "date" },
+      ],
+    },
   },
   {
     id: "clinic",
-    template: "appointments",
+    template: "clinic",
     match: /dentist|dental|clinic|doctor|physician|medical|orthodont|dermatolog|physiotherap|optician|optometr|pediatric|gyneco|cardiolog|laborator/i,
     cta: {
       whatsapp: { en: "Book an appointment", ar: "احجز موعدًا" },
@@ -115,10 +136,29 @@ export const KINDS: Kind[] = [
     },
     services: { en: "Treatments", ar: "العلاجات" },
     mentions: { en: "What patients mention", ar: "ماذا يذكر المرضى" },
+    form: {
+      title: { en: "Book a visit", ar: "احجز موعدًا" },
+      intro: { en: "Ask for an appointment. It goes to the clinic as a WhatsApp message.", ar: "اطلب موعد. بيوصل للعيادة كرسالة واتساب." },
+      submit: sendWhatsApp,
+      fields: [
+        { id: "job", label: { en: "What is it for?", ar: "لشو الموعد؟" }, type: "text", placeholder: { en: "Check-up and cleaning", ar: "فحص وتنظيف" }, required: true },
+        { id: "date", label: { en: "Preferred day", ar: "اليوم المفضّل" }, type: "date" },
+        {
+          id: "time",
+          label: { en: "Preferred time", ar: "الوقت المفضّل" },
+          type: "select",
+          options: [
+            { en: "Morning", ar: "الصبح" },
+            { en: "Afternoon", ar: "بعد الظهر" },
+            { en: "Evening", ar: "المسا" },
+          ],
+        },
+      ],
+    },
   },
   {
     id: "beauty",
-    template: "appointments",
+    template: "beauty",
     match: /salon|barber|\bhair|nail|beauty|\bspa\b|lash|brow|make-?up|cosmetic|waxing|aesthetic/i,
     cta: {
       whatsapp: { en: "Book on WhatsApp", ar: "احجز على واتساب" },
@@ -130,7 +170,7 @@ export const KINDS: Kind[] = [
   },
   {
     id: "fitness",
-    template: "appointments",
+    template: "fitness",
     match: /gym|fitness|pilates|yoga|crossfit|boxing|martial|karate|taekwondo|dance studio|swim|personal trainer|sports club/i,
     cta: {
       whatsapp: { en: "Ask about a trial class", ar: "اسأل عن حصة تجريبية" },
@@ -139,10 +179,29 @@ export const KINDS: Kind[] = [
     },
     services: { en: "Classes and memberships", ar: "الحصص والاشتراكات" },
     mentions: { en: "What members mention", ar: "ماذا يذكر المشتركون" },
+    form: {
+      title: { en: "Try a class", ar: "جرّب حصة" },
+      intro: { en: "Pick a class and a day. It goes to the studio as a WhatsApp message.", ar: "اختار حصة ونهار. بتوصل للنادي كرسالة واتساب." },
+      submit: sendWhatsApp,
+      fields: [
+        { id: "class", label: { en: "Which class?", ar: "أي حصة؟" }, type: "text", placeholder: { en: "Reformer, yoga, boxing", ar: "ريفورمر، يوغا، ملاكمة" }, required: true },
+        { id: "date", label: { en: "Preferred day", ar: "اليوم المفضّل" }, type: "date" },
+        {
+          id: "level",
+          label: { en: "Your level", ar: "مستواك" },
+          type: "select",
+          options: [
+            { en: "First time", ar: "أول مرة" },
+            { en: "Some experience", ar: "عندي خبرة بسيطة" },
+            { en: "Regular", ar: "بتمرّن دايمًا" },
+          ],
+        },
+      ],
+    },
   },
   {
     id: "auto",
-    template: "quote",
+    template: "auto",
     match: /\bcar\b|\bcars\b|\bauto|garage|mechanic|\btyres?\b|\btires?\b|body shop|car wash|vehicle|motor|oil change|battery/i,
     cta: { ...quoteCta, message: { en: "Hi {name}, I'd like a quote.", ar: "مرحبا {name}، بدي عرض سعر." } },
     services: { en: "What we fix", ar: "ماذا نصلّح" },
@@ -160,7 +219,7 @@ export const KINDS: Kind[] = [
   },
   {
     id: "repair",
-    template: "quote",
+    template: "repair",
     match: /phone|mobile|computer|laptop|electronic|appliance|\btv\b|tablet|printer|repair/i,
     cta: { ...quoteCta, message: { en: "Hi {name}, I'd like a repair quote.", ar: "مرحبا {name}، بدي عرض سعر للتصليح." } },
     services: { en: "Repairs", ar: "التصليحات" },
@@ -178,7 +237,7 @@ export const KINDS: Kind[] = [
   },
   {
     id: "home",
-    template: "quote",
+    template: "home",
     match: /plumb|electrician|electrical|hvac|air condition|handyman|painter|painting|carpent|locksmith|cleaning|pest control|roof|contractor|renovat|aluminium|aluminum|glass|tiles|solar|generator|maintenance/i,
     cta: { ...quoteCta, message: { en: "Hi {name}, I'd like a quote.", ar: "مرحبا {name}، بدي عرض سعر." } },
     services: { en: "Services", ar: "الخدمات" },

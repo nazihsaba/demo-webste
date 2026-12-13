@@ -13,11 +13,11 @@ export default function GlobalNotFound() {
         <main className="t-dir font-body flex min-h-screen flex-col items-center justify-center gap-6 bg-[var(--bg)] px-6 text-center text-[var(--ink)]">
           <div>
             <h1 className="font-display text-3xl font-bold tracking-tight">Nothing here</h1>
-            <Link href="/" className="mt-3 inline-block font-medium text-[var(--accent)] underline underline-offset-4">Go to the directory</Link>
+            <Link href="/admin" className="mt-3 inline-block font-medium text-[var(--accent)] underline underline-offset-4">Go to the admin page</Link>
           </div>
           <div dir="rtl" lang="ar">
             <h2 className="font-display text-3xl font-bold">لا شيء هنا</h2>
-            <Link href="/ar" className="mt-3 inline-block font-medium text-[var(--accent)] underline underline-offset-4">اذهب إلى الدليل</Link>
+            <Link href="/admin" className="mt-3 inline-block font-medium text-[var(--accent)] underline underline-offset-4">اذهب إلى صفحة الإدارة</Link>
           </div>
         </main>
       </body>

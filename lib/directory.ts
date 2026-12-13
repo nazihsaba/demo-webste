@@ -394,71 +394,8 @@ export function factValues(b: Business, key: AttrKey): string[] {
   }
 }
 
-/** Capacity buckets for the events filter. */
-export const CAPACITY_BUCKETS: { id: string; label: L; min: number; max: number }[] = [
-  { id: "s", label: { en: "Up to 100 guests", ar: "حتى 100 ضيف" }, min: 0, max: 100 },
-  { id: "m", label: { en: "100 to 300 guests", ar: "100 إلى 300 ضيف" }, min: 100, max: 300 },
-  { id: "l", label: { en: "300+ guests", ar: "أكثر من 300 ضيف" }, min: 300, max: Infinity },
-];
-
 /** Label for a fact in one language. */
 export const attrLabel = (key: AttrKey, lang: Lang, forFilter = false) => {
   const def: AttrDef = ATTRS[key];
   return ((forFilter && def.filterLabel) || def.label)[lang];
-};
-
-export const filterLabel = (key: FilterKey, lang: Lang) =>
-  key in COMMON_FILTER_LABELS ? COMMON_FILTER_LABELS[key as CommonFilter][lang] : attrLabel(key as AttrKey, lang, true);
-
-/* ------------------------------------------------------------------ */
-/* Places                                                               */
-/* ------------------------------------------------------------------ */
-
-/** "Jal el Dib" -> "jal-el-dib". Arabic letters are kept. */
-export function slugify(text: string): string {
-  return text
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
-export type City = { slug: string; name: string; count: number };
-
-/** Every area that has at least one business, biggest first. */
-export function citiesOf(businesses: Business[]): City[] {
-  const map = new Map<string, City>();
-  for (const b of businesses) {
-    if (!b.area) continue;
-    const slug = slugify(b.area);
-    if (!slug) continue;
-    const c = map.get(slug) ?? { slug, name: b.area, count: 0 };
-    c.count++;
-    map.set(slug, c);
-  }
-  return [...map.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-}
-
-/** A rating that rewards both a high score and many reviews. */
-export function score(b: Pick<Business, "rating" | "reviews">): number {
-  if (b.rating === undefined) return 0;
-  const n = b.reviews ?? 0;
-  // Bayesian average: pulls small samples toward 4.2.
-  return (b.rating * n + 4.2 * 15) / (n + 15);
-}
-
-export const byScore = (a: Business, b: Business) => score(b) - score(a);
-
-/* ------------------------------------------------------------------ */
-/* URLs (checklist: "SEO-friendly URLs")                                */
-/* ------------------------------------------------------------------ */
-
-/** /lb/beauty-salons, /lb/beirut, /lb/beirut/beauty-salons */
-export const paths = {
-  category: (cat: string) => `/lb/${cat}`,
-  city: (city: string) => `/lb/${city}`,
-  cityCategory: (city: string, cat: string) => `/lb/${city}/${cat}`,
-  search: (q?: string) => (q ? `/search?q=${encodeURIComponent(q)}` : "/search"),
-  business: (slug: string) => `/${slug}`,
 };

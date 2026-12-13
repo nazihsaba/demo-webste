@@ -1,8 +1,6 @@
-import { HomePage, homeMetadata } from "@/components/pages/directory-pages";
+import { redirect } from "next/navigation";
 
-export const revalidate = 600;
-export const metadata = homeMetadata("ar");
-
+/** There is no public home page: the list of businesses lives in /admin. */
 export default function Page() {
-  return <HomePage lang="ar" />;
+  redirect("/admin");
 }

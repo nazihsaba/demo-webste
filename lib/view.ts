@@ -1,5 +1,5 @@
 import { kindById, localizeKind } from "./categories";
-import { ATTRS, attrLabel, categoryOf, factValues, paths, slugify, type AttrKey } from "./directory";
+import { ATTRS, attrLabel, categoryOf, factValues, type AttrKey } from "./directory";
 import { collapseWeek, normalizeWeek, tidyHours } from "./hours";
 import { dayName, hoursText, t, type Lang } from "./i18n";
 import type { Business, OpeningHour, ReviewTag } from "./types";
@@ -216,12 +216,7 @@ export function buildView(b: Business, lang: Lang = "en") {
   };
 }
 
-/** Breadcrumbs for a business page: category, then category in its city. */
-export function crumbsFor(v: View): { label: string; path: string }[] {
-  if (!v.category) return [];
-  const name = v.category.name[v.lang];
-  const crumbs = [{ label: name, path: paths.category(v.category.slug) }];
-  const city = v.area ? slugify(v.area) : "";
-  if (city) crumbs.push({ label: v.area!, path: paths.cityCategory(city, v.category.slug) });
-  return crumbs;
+/** One of the category's facts, if this business has it. */
+export function factOf(v: View, key: AttrKey): Fact | undefined {
+  return v.facts.find((f) => f.key === key);
 }

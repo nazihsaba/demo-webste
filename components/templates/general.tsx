@@ -9,7 +9,7 @@ import { RatingBreakdown } from "@/components/site/rating-breakdown";
 import { Stars } from "@/components/site/stars";
 import { StickyCta } from "@/components/site/sticky-cta";
 import type { Lang } from "@/lib/i18n";
-import { buildView, crumbsFor } from "@/lib/view";
+import { buildView } from "@/lib/view";
 import type { Business } from "@/lib/types";
 
 /**
@@ -28,7 +28,7 @@ export function GeneralTemplate({ b, lang = "en" }: { b: Business; lang?: Lang }
 
   return (
     <div className="t-general font-body min-h-screen bg-[var(--bg)] text-[var(--ink)] antialiased">
-      <SiteHeader lang={lang} path={`/${b.slug}`} crumbs={crumbsFor(v)} className="border-b border-[var(--line)] text-[var(--muted)]" />
+      <SiteHeader lang={lang} path={`/${b.slug}`} className="border-b border-[var(--line)] text-[var(--muted)]" />
       <LeadTracker slug={b.slug} lang={lang} />
 
       {/* Photo band */}

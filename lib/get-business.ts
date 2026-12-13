@@ -40,7 +40,10 @@ const titleCase = (s?: string) => {
 export function pickTemplate(saved: unknown, category?: string): TemplateId {
   const kind = kindFor(category);
   if (kind.id !== "other") return kind.template;
-  return TEMPLATE_IDS.includes(saved as TemplateId) ? (saved as TemplateId) : kind.template;
+  // Older rows may still say "appointments" or "quote" (the first designs).
+  const legacy: Record<string, TemplateId> = { appointments: "beauty", quote: "home" };
+  const id = legacy[String(saved)] ?? saved;
+  return TEMPLATE_IDS.includes(id as TemplateId) ? (id as TemplateId) : kind.template;
 }
 
 export function toBusiness(row: Row): Business {
@@ -163,4 +166,92 @@ export async function getAllSlugs(): Promise<string[]> {
   const { data, error } = await db.from("businesses").select("slug").limit(1000);
   if (error || !data) return [];
   return data.map((r) => String(r.slug));
+}
+
+/* ------------------------------------------------------------------ */
+/* Admin                                                                */
+/* ------------------------------------------------------------------ */
+
+// Everything a page shows, minus the raw Apify archive.
+const ADMIN = `${DIRECTORY}, address, maps_url, headline, about, editorial_summary, highlights, review_tags, schedule, menu_url, booking_url`;
+
+export type AdminData = {
+  /** Every row, duplicates included. */
+  businesses: Business[];
+  /** slug -> slug of the copy that is kept, for rows that are duplicates. */
+  duplicateOf: Record<string, string>;
+  /** slug -> taps per action. Only when SUPABASE_SERVICE_ROLE_KEY is set. */
+  leads?: Record<string, Record<string, number>>;
+  createdAt: Record<string, string>;
+  problem?: string;
+};
+
+/** Every business for the admin page, with duplicates marked, not hidden. */
+export async function getAdminData(): Promise<AdminData> {
+  let rows: Row[] = [];
+  let problem: string | undefined;
+
+  if (isSampleMode) {
+    rows = [];
+  } else {
+    const db = getSupabase();
+    if (!db) problem = "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (see .env.example).";
+    else {
+      const query = (cols: string) => db.from("businesses").select(cols).order("created_at", { ascending: false }).limit(5000);
+      let { data, error } = await query(ADMIN);
+      if (error) ({ data, error } = await query("*"));
+      if (error) problem = `Supabase error: ${error.message}`;
+      rows = (data ?? []) as unknown as Row[];
+    }
+  }
+
+  const businesses = isSampleMode ? sampleBusinesses.map(fromSample) : rows.map(toBusiness);
+  const createdAt = Object.fromEntries(rows.filter((r) => r.created_at).map((r) => [String(r.slug), String(r.created_at)]));
+
+  // Same matching as the public pages: same phone, or same name + area.
+  const kept = new Set(dedupe(businesses).map((b) => b.slug));
+  const norm = (s?: string) => (s ?? "").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, "");
+  const keyOf = (b: Business) => {
+    const phone = (b.phone ?? "").replace(/\D/g, "").slice(-8);
+    return [phone.length >= 7 ? `p:${phone}` : "", `n:${norm(b.business)}|${norm(b.area)}`].filter(Boolean);
+  };
+  const owner = new Map<string, string>();
+  for (const b of businesses) if (kept.has(b.slug)) for (const k of keyOf(b)) owner.set(k, b.slug);
+  const duplicateOf: Record<string, string> = {};
+  for (const b of businesses) {
+    if (kept.has(b.slug)) continue;
+    const to = keyOf(b).map((k) => owner.get(k)).find(Boolean);
+    if (to) duplicateOf[b.slug] = to;
+  }
+
+  return { businesses, duplicateOf, leads: await getLeadCounts(), createdAt, problem };
+}
+
+/**
+ * Lead counts per business. The leads table can't be read with the public
+ * key (on purpose), so this needs SUPABASE_SERVICE_ROLE_KEY, which stays
+ * on the server and is never sent to a browser.
+ */
+async function getLeadCounts(): Promise<AdminData["leads"]> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUB_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (isSampleMode || !url || !key) return undefined;
+  const { createClient } = await import("@supabase/supabase-js");
+  const db = createClient(url, key, { auth: { persistSession: false } });
+  const { data, error } = await db.from("leads").select("slug, action").limit(50000);
+  if (error) {
+    console.warn("Leads not read:", error.message);
+    return undefined;
+  }
+  const out: Record<string, Record<string, number>> = {};
+  for (const r of data ?? []) {
+    const row = (out[r.slug] ??= {});
+    row[r.action] = (row[r.action] ?? 0) + 1;
+  }
+  return out;
+}
+
+/** The sample business for one template, so every design can be previewed. */
+export function sampleFor(template: TemplateId): Business | undefined {
+  return sampleBusinesses.map(fromSample).find((b) => b.template === template);
 }

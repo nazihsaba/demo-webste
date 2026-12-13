@@ -7,7 +7,7 @@ import "../globals.css";
 /** Root of the English site. */
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
-  title: { default: SITE.name.en, template: `%s · ${SITE.name.en}` },
+  title: { default: SITE.name.en, template: "%s" },
   // Off until you decide to be in search results (see lib/site.ts).
   robots: allowIndexing ? undefined : { index: false, follow: false },
 };

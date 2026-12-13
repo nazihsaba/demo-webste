@@ -1,29 +1,36 @@
 import type { KindId } from "./categories";
 
 /**
- * Seven page designs. restaurant, coffee-shop and general were the first
- * three; the other four are the template families from the vRB sheet:
- *   appointments  salons, barbers, clinics, fitness, pet care
- *   quote         garages, home maintenance, electronics repair
- *   events        wedding and event vendors
- *   education     tutors and courses
+ * One page design per row of the vRB sheet ("Category Templates"),
+ * plus general for anything that matches none of them. Restaurants and
+ * cafés share a row but get two looks.
  */
 export type TemplateId =
+  | "beauty"
+  | "auto"
+  | "home"
+  | "clinic"
   | "restaurant"
   | "coffee-shop"
-  | "appointments"
-  | "quote"
+  | "fitness"
+  | "pet"
   | "events"
   | "education"
+  | "repair"
   | "general";
 
 export const TEMPLATE_IDS: TemplateId[] = [
+  "beauty",
+  "auto",
+  "home",
+  "clinic",
   "restaurant",
   "coffee-shop",
-  "appointments",
-  "quote",
+  "fitness",
+  "pet",
   "events",
   "education",
+  "repair",
   "general",
 ];
 

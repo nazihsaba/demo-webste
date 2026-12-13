@@ -9,18 +9,17 @@ import { RatingBreakdown } from "@/components/site/rating-breakdown";
 import { Stars } from "@/components/site/stars";
 import { StickyCta } from "@/components/site/sticky-cta";
 import type { Lang } from "@/lib/i18n";
-import { buildView, crumbsFor, gridPhotos } from "@/lib/view";
+import { buildView, gridPhotos } from "@/lib/view";
 import type { Business } from "@/lib/types";
 
 /**
- * Appointments: "the mirror and the price list".
- * For salons, barbers, clinics, fitness studios and pet care (vRB sheet,
- * family "Appointments"). The photo sits in an arch like a salon mirror,
- * and every service on the list has its own Book button that opens
- * WhatsApp with that service already typed in.
- * The accent colour changes with the kind of shop (see globals.css).
+ * Beauty: "the mirror and the price list".
+ * Sheet row 1, salons and barbers (reference: Fresha): service menu,
+ * gallery, review themes, booking on WhatsApp. The photo sits in an arch
+ * like a salon mirror, and every service on the list has its own Book
+ * button that opens WhatsApp with that service already typed in.
  */
-export function AppointmentsTemplate({ b, lang = "en" }: { b: Business; lang?: Lang }) {
+export function BeautyTemplate({ b, lang = "en" }: { b: Business; lang?: Lang }) {
   const v = buildView(b, lang);
   const d = v.t;
   const canBook = v.cta?.kind === "whatsapp" && v.phone;
@@ -32,8 +31,8 @@ export function AppointmentsTemplate({ b, lang = "en" }: { b: Business; lang?: L
   const card = "rounded-[1.75rem] bg-[var(--bg-2)]";
 
   return (
-    <div className={`t-appt k-${v.kind.id} font-body min-h-screen bg-[var(--bg)] text-[var(--ink)] antialiased`}>
-      <SiteHeader lang={lang} path={`/${b.slug}`} crumbs={crumbsFor(v)} className="border-b border-[var(--line)] text-[var(--muted)]" />
+    <div className={`t-appt font-body min-h-screen bg-[var(--bg)] text-[var(--ink)] antialiased`}>
+      <SiteHeader lang={lang} path={`/${b.slug}`} className="border-b border-[var(--line)] text-[var(--muted)]" />
       <LeadTracker slug={b.slug} lang={lang} />
 
       {/* Hero: name on the left, the arched photo on the right */}

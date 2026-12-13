@@ -1,9 +1,16 @@
-# Local business directory (English and Arabic)
+# Business page templates (English and Arabic)
 
-A directory of Lebanese businesses, built from the sheet
-"shop category / website templates (vRB)": ten categories, five page
-families, search and filters, and one page per business in the design
-for its category. Data comes from Supabase, filled by the n8n workflow.
+You scrape businesses into Supabase. This site turns each one into its own
+page, in the design for its type, and gives you one admin page that lists
+them all.
+
+- **`/admin`**: every business, which template it got, what info it has
+  and what is missing, with links to its pages. Also a preview of all 12
+  templates.
+- **`/<slug>`**: one business, in its template. **`/ar/<slug>`**: the same
+  page in Arabic, right to left.
+
+`/` goes straight to `/admin`. There are no other public pages.
 
 ## 1. Run it locally
 
@@ -11,7 +18,7 @@ for its category. Data comes from Supabase, filled by the n8n workflow.
     cp .env.example .env.local     # then fill in your Supabase keys
     npm run dev
 
-No database to hand? Use the built-in samples (13 businesses, every category):
+No database to hand? Use the built-in samples (one business per template):
 
     USE_SAMPLE_DATA=1 npm run dev
 
@@ -20,82 +27,67 @@ No database to hand? Use the built-in samples (13 businesses, every category):
 In Supabase -> SQL Editor, run in order (each is safe to run twice):
 
 1. `setup/01-supabase-migration.sql`: hours, highlights, review keywords.
-2. `setup/04-directory-migration.sql`: directory fields (price level,
-   verified, category facts, class schedule, links) and the `leads`
-   table for lead tracking.
+2. `setup/04-directory-migration.sql`: the extra facts per category,
+   class schedule, links, and the `leads` table.
 
-The site works before step 2, just without the new filters and facts.
-Every filter and section hides itself until some business has the data.
+Pages work before step 2; they just hide what they don't have.
 
-## 3. Deploy
+## 3. Vercel settings
 
-Push to GitHub; Vercel builds it. Settings -> Environment Variables
-needs the Supabase URL and key (see `.env.example`), ticked for both
-Production and Preview.
+Settings -> Environment Variables (tick Production and Preview):
 
-## The pages
-
-| Address | What it is |
+| Name | What for |
 |---|---|
-| `/` | Home: search with location, the ten categories, top rated, cities |
-| `/lb/beauty-salons` | One category across Lebanon, with its own filters |
-| `/lb/beirut` | Everything in one city |
-| `/lb/beirut/beauty-salons` | One category in one city |
-| `/search?q=haircut` | Search across everything |
-| `/<business-slug>` | One business, in its category's design |
-| `/ar/...` | The same page in Arabic, right to left |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Your data |
+| `ADMIN_PASSWORD` | Locks `/admin`. Without it, anyone with the link can open it |
+| `SUPABASE_SERVICE_ROLE_KEY` | Optional: shows lead counts on the admin page |
 
-Old business links (`/<slug>`) keep working.
+## The 12 templates
 
-## Where the sheet lives in the code
+The business's Google category picks the template (`lib/categories.ts`).
+One per row of the sheet "shop category / website templates (vRB)":
 
-| Sheet | Code |
-|---|---|
-| Category Templates (10 rows) | `CATEGORIES` in `lib/directory.ts`: name, filters, page facts, quick picks, reference site |
-| Reusable Directory Themes (5 families) | `FAMILIES` in `lib/directory.ts`; cards in `components/directory/listing-card.tsx`; category page sections in `components/pages/directory-pages.tsx` |
-| Business page designs | `components/templates/` (appointments, quote, restaurant + coffee-shop, events, education, and general for anything else) |
-| Category facts (brands, credentials, class schedule...) | Supabase `attributes` and `schedule` columns, listed in `ATTRS` in `lib/directory.ts`, shown by `components/site/facts.tsx` |
-| Button words and WhatsApp forms | `lib/categories.ts` |
-| Every word on the site, English and Arabic | `lib/i18n.ts` |
+| Row | Template | File | Business page shows |
+|---|---|---|---|
+| 1 | Beauty salons & barbers (like Fresha) | `beauty.tsx` | Service menu with a Book button each, gallery, review themes |
+| 2 | Automotive | `auto.tsx` | Services, supported brands, quote form |
+| 3 | Home maintenance | `home.tsx` | Emergency bar, areas covered, quote form, verified badge |
+| 4 | Dentists & clinics | `clinic.tsx` | Credentials, specialties, languages, booking form |
+| 5 | Restaurants (like TheFork) | `restaurant.tsx` | Menu, photos, hours, rating |
+| 5 | Cafés | `coffee-shop.tsx` | Menu, photos, hours |
+| 6 | Fitness & Pilates (like ClassPass) | `fitness.tsx` | Week's classes, facilities, memberships, trial form |
+| 7 | Pet services | `pet.tsx` | Pets they see, services, booking form |
+| 8 | Weddings & events (like The Knot) | `events.tsx` | Portfolio, packages, date check |
+| 9 | Education (like Superprof) | `education.tsx` | Subjects, credentials, class form |
+| 10 | Electronics & repairs | `repair.tsx` | Repair price list, turnaround, brands, quote form |
+| - | General | `general.tsx` | For anything that matches no row |
 
-### Developer checklist status
+All files are in `components/templates/`. Every section hides itself
+when the business has no data for it, so a page never shows empty boxes.
 
-| Priority | Item | Status |
-|---|---|---|
-| P0 | Dynamic category/location pages | Done: one engine, filters set per category |
-| P0 | Source attribution | Done: "Information from Google Maps", review date, link, on every business page |
-| P0 | Business identity matching | Done on display: same phone, or same name in the same area, shows once. SQL to find duplicates is in `04-directory-migration.sql` |
-| P0 | Bilingual support | Done: `/ar` mirrors every page, right to left |
-| P0 | SEO-friendly URLs | Done: `/lb/<city>/<category>`, sitemap, hreflang. Indexing stays off until `ALLOW_INDEXING=1` |
-| P1 | Lead tracking | Done: WhatsApp, call, form, directions and link taps go to the `leads` table |
-| P1 | Business claim workflow | Not yet (needs owner logins) |
-| P1 | Subscriptions | Not yet (needs payments) |
-| P1 | Review summaries | Only Google's own review keywords are shown; nothing is written or invented |
-| P2 | Merchant analytics | Not yet; the `leads` table is the data it will use |
+### Filling the category facts
 
-### How a business gets its category and design
+The scraper fills the basics (name, phone, photos, hours, rating). The
+extra facts per category go in the Supabase `attributes` column as JSON,
+for example `{"brands": ["Toyota", "Kia"], "emergency": true}`. The keys
+for each category are listed in `setup/04-directory-migration.sql`.
+The admin page shows "Facts 1/3" so you can see what's missing.
 
-The Google category decides (`lib/categories.ts`): "Hair salon" -> beauty
-salons -> the appointments design. A design saved in the Supabase
-`template` column is used only when the category matches nothing.
-To teach it a new word, add it to the right `match` line.
+### Changing which template a business gets
 
-### Adding facts for a business
-
-Fill the `attributes` column in Supabase with JSON, for example
-`{"brands": ["Toyota", "Kia"], "emergency": true}`. The keys for each
-category are listed in `setup/04-directory-migration.sql`. Filters for
-that fact appear on the category page as soon as one business has it.
+Add a word to the right `match` line in `lib/categories.ts`. The
+`template` column in Supabase is only used when the category matches
+nothing.
 
 ## Things worth knowing
 
 - **Landlines get a call button, not WhatsApp.** Mobile prefixes (3, 70,
   71, 76, 78, 79, 81) get WhatsApp; a wa.me link to a landline fails.
-- **Request forms never touch a server.** They open WhatsApp with the
-  answers typed in; the visitor presses send. Only the tap is counted.
-- **Leads are private.** Visitors can add a row; nobody can read them
-  with the public key. Read them in Supabase -> Table Editor -> leads.
+- **Forms never touch a server.** They open WhatsApp with the answers
+  typed in; the visitor presses send. Only the tap is counted (`leads`).
+- **Duplicates** (same phone, or same name in the same area) are marked
+  on the admin page.
 - **New businesses need no redeploy.** Pages are made on first visit,
-  then refreshed at most every 10 minutes.
-- **Photos** are resized by Vercel (free plan has a monthly limit).
+  then refreshed at most every 10 minutes. The admin page is always live.
+- **Nothing is indexed by Google** until `ALLOW_INDEXING=1`.
 - `public/samples/` is only for `USE_SAMPLE_DATA`.

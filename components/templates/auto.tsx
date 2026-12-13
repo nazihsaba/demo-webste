@@ -11,22 +11,22 @@ import { StickyCta } from "@/components/site/sticky-cta";
 import { WhatsAppForm } from "@/components/site/whatsapp-form";
 import { kindById, localizeKind } from "@/lib/categories";
 import type { Lang } from "@/lib/i18n";
-import { buildView, crumbsFor } from "@/lib/view";
+import { buildView } from "@/lib/view";
 import type { Business } from "@/lib/types";
 
 /**
- * Quote: "the job ticket".
- * For garages, home maintenance and electronics repair (vRB sheet, family
- * "Quote marketplaces"). Steel and safety orange, condensed workshop type.
+ * Automotive: "the job ticket".
+ * Sheet row 2, garages and mechanics: services, supported brands, quote,
+ * reviews. Steel and safety orange, condensed workshop type.
  * The page's main job is the quote form, drawn as a tear-off job ticket
  * next to the name, which sends the answers as one WhatsApp message.
  */
-export function QuoteTemplate({ b, lang = "en" }: { b: Business; lang?: Lang }) {
+export function AutoTemplate({ b, lang = "en" }: { b: Business; lang?: Lang }) {
   const v = buildView(b, lang);
   const d = v.t;
   // A business that landed here by hand, with no quote category, borrows
-  // the home-maintenance form so it still gets one.
-  const k = v.kind.form ? v.kind : localizeKind(kindById("home"), lang);
+  // the garage form so it still gets one.
+  const k = v.kind.form ? v.kind : localizeKind(kindById("auto"), lang);
   const form = k.form!;
   const greeting = k.cta.message.replace("{name}", v.name.primary);
   const hasForm = Boolean(v.phone);
@@ -43,7 +43,7 @@ export function QuoteTemplate({ b, lang = "en" }: { b: Business; lang?: Lang }) 
 
   return (
     <div className="t-quote font-body min-h-screen bg-[var(--bg)] text-[var(--ink)] antialiased">
-      <SiteHeader lang={lang} path={`/${b.slug}`} crumbs={crumbsFor(v)} className="bg-[var(--steel)] text-white/55" />
+      <SiteHeader lang={lang} path={`/${b.slug}`} className="bg-[var(--steel)] text-white/55" />
       <LeadTracker slug={b.slug} lang={lang} />
 
       {/* Hero: steel band with the job ticket */}

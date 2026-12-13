@@ -11,6 +11,8 @@ import type { Lang } from "@/lib/i18n";
 export function LeadTracker({ slug, lang }: { slug: string; lang: Lang }) {
   useEffect(() => {
     const send = (action: string) => {
+      // Clicks while checking a page from the admin are not real leads.
+      if (location.pathname.startsWith("/admin")) return;
       const body = JSON.stringify({ slug, action, lang, path: location.pathname });
       try {
         if (!navigator.sendBeacon?.("/api/lead", new Blob([body], { type: "application/json" })))

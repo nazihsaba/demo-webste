@@ -11,7 +11,7 @@ import { StickyCta } from "@/components/site/sticky-cta";
 import { WhatsAppForm } from "@/components/site/whatsapp-form";
 import { kindById, localizeKind } from "@/lib/categories";
 import type { Lang } from "@/lib/i18n";
-import { buildView, crumbsFor } from "@/lib/view";
+import { buildView } from "@/lib/view";
 import type { Business } from "@/lib/types";
 
 /**
@@ -42,7 +42,7 @@ export function EventsTemplate({ b, lang = "en" }: { b: Business; lang?: Lang })
 
   return (
     <div className="t-events font-body min-h-screen bg-[var(--bg)] text-[var(--ink)] antialiased">
-      <SiteHeader lang={lang} path={`/${b.slug}`} crumbs={crumbsFor(v)} className="border-b border-[var(--line)] text-[var(--muted)]" />
+      <SiteHeader lang={lang} path={`/${b.slug}`} className="border-b border-[var(--line)] text-[var(--muted)]" />
       <LeadTracker slug={b.slug} lang={lang} />
 
       {/* Hero: photo, then the invitation card over it */}

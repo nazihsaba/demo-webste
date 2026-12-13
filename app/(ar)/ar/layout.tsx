@@ -7,7 +7,7 @@ import "../../globals.css";
 /** Root of the Arabic site: right-to-left. */
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
-  title: { default: SITE.name.ar, template: `%s · ${SITE.name.ar}` },
+  title: { default: SITE.name.ar, template: "%s" },
   // Off until you decide to be in search results (see lib/site.ts).
   robots: allowIndexing ? undefined : { index: false, follow: false },
 };
